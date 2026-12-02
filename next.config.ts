@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   /* config options here */
+  poweredByHeader: false,
   // Cache Components (PPR-style) requires every dynamic data access —
   // auth(), cookies(), searchParams — to be wrapped in Suspense or cached.
   // This app is a fully session-gated dashboard with no static marketing
