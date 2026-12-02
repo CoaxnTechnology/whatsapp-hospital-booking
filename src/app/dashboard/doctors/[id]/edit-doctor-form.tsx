@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { FieldError } from "@/components/ui/field-error";
 import { updateDoctorAction, setDoctorStatusAction, type ActionState } from "@/app/dashboard/doctors/actions";
 import type { Doctor } from "@/generated/prisma/client";
 
@@ -38,6 +39,7 @@ export function EditDoctorForm({ doctor }: { doctor: Doctor }) {
         <div className="space-y-2">
           <Label htmlFor="name">Name</Label>
           <Input id="name" name="name" defaultValue={doctor.name} required />
+          <FieldError messages={state?.fieldErrors?.name} />
         </div>
         <div className="space-y-2">
           <Label htmlFor="specialization">Specialization</Label>

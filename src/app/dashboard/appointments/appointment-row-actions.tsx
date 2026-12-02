@@ -78,10 +78,22 @@ export function AppointmentRowActions({
   const [cancelOpen, setCancelOpen] = useState(false);
   const isFinal = status === "CANCELLED" || status === "COMPLETED";
 
+  // Mirrors the server-side slotStartDateTime() check in appointment.service.ts:
+  // Arrived/Completed/No-show only make sense once the slot has actually begun.
+  const [h, m] = currentStartTime.split(":").map(Number);
+  const startsAt = new Date(`${currentDate}T00:00:00.000Z`);
+  startsAt.setUTCHours(h, m, 0, 0);
+  const hasStarted = new Date() >= startsAt;
+  const notDueLabel = `Available from ${startsAt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`;
+
   function setStatus(next: AppointmentStatus, label: string) {
     startTransition(async () => {
-      await updateAppointmentStatusAction(appointmentId, next);
-      toast.success(label);
+      try {
+        await updateAppointmentStatusAction(appointmentId, next);
+        toast.success(label);
+      } catch (error) {
+        toast.error(error instanceof Error ? error.message : "Could not update status");
+      }
     });
   }
 
@@ -93,13 +105,17 @@ export function AppointmentRowActions({
     <>
       <div className="flex items-center justify-end gap-0.5">
         {status !== "ARRIVED" && (
-          <IconAction label="Mark arrived" disabled={pending} onClick={() => setStatus("ARRIVED", "Marked arrived")}>
+          <IconAction
+            label={hasStarted ? "Mark arrived" : notDueLabel}
+            disabled={pending || !hasStarted}
+            onClick={() => setStatus("ARRIVED", "Marked arrived")}
+          >
             <UserCheck className="size-4" />
           </IconAction>
         )}
         <IconAction
-          label="Mark completed"
-          disabled={pending}
+          label={hasStarted ? "Mark completed" : notDueLabel}
+          disabled={pending || !hasStarted}
           onClick={() => setStatus("COMPLETED", "Marked completed")}
         >
           <CheckCircle2 className="size-4" />
@@ -117,9 +133,12 @@ export function AppointmentRowActions({
             }
           />
           <DropdownMenuContent align="end">
-            <DropdownMenuItem onClick={() => setStatus("NO_SHOW", "Marked no-show")}>
+            <DropdownMenuItem
+              disabled={!hasStarted}
+              onClick={() => setStatus("NO_SHOW", "Marked no-show")}
+            >
               <UserX className="size-4" />
-              Mark No-show
+              Mark No-show{!hasStarted ? ` (${notDueLabel})` : ""}
             </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem variant="destructive" onClick={() => setCancelOpen(true)}>
@@ -152,8 +171,12 @@ export function AppointmentRowActions({
             <AlertDialogAction
               onClick={() =>
                 startTransition(async () => {
-                  await cancelAppointmentAction(appointmentId);
-                  toast.success("Appointment cancelled");
+                  try {
+                    await cancelAppointmentAction(appointmentId);
+                    toast.success("Appointment cancelled");
+                  } catch (error) {
+                    toast.error(error instanceof Error ? error.message : "Could not cancel appointment");
+                  }
                 })
               }
             >

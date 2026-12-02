@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { FieldError } from "@/components/ui/field-error";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { createDoctorAction, type ActionState } from "@/app/dashboard/doctors/actions";
 
@@ -28,6 +29,7 @@ export default function NewDoctorPage() {
             <div className="space-y-2">
               <Label htmlFor="name">Name</Label>
               <Input id="name" name="name" required />
+              <FieldError messages={state?.fieldErrors?.name} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="specialization">Specialization</Label>

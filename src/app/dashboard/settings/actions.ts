@@ -6,12 +6,16 @@ import { updateHospital } from "@/lib/services/hospital.service";
 import { connectWhatsappAccount, disconnectWhatsappAccount } from "@/lib/services/whatsapp-account.service";
 import { hospitalSchema } from "@/lib/validation/hospital.schema";
 
-export type ActionState = { error?: string; success?: boolean } | undefined;
+export type ActionState =
+  | { error?: string; fieldErrors?: Record<string, string[]>; success?: boolean }
+  | undefined;
 
 export async function updateHospitalProfileAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const admin = await requireHospitalAdmin();
   const parsed = hospitalSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Invalid input" };
+  if (!parsed.success) {
+    return { error: "Please fix the highlighted fields", fieldErrors: parsed.error.flatten().fieldErrors };
+  }
 
   await updateHospital(admin.hospitalId, parsed.data);
   revalidatePath("/dashboard/settings");

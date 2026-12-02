@@ -1,3 +1,4 @@
+import { format } from "date-fns";
 import { Prisma } from "@/generated/prisma/client";
 import type { AppointmentSource, AppointmentStatus } from "@/generated/prisma/enums";
 import { withTenant } from "@/lib/db/tenant";
@@ -18,6 +19,15 @@ export class SlotUnavailableError extends Error {
     this.name = "SlotUnavailableError";
   }
 }
+
+export class AppointmentNotDueError extends Error {
+  constructor(startsAt: Date) {
+    super(`This appointment hasn't started yet — status can be updated from ${format(startsAt, "h:mm a 'on' d MMM")}.`);
+    this.name = "AppointmentNotDueError";
+  }
+}
+
+const STATUSES_REQUIRING_APPOINTMENT_TO_HAVE_STARTED: AppointmentStatus[] = ["ARRIVED", "COMPLETED", "NO_SHOW"];
 
 function generateBookingReference(hospitalName: string): string {
   const prefix =
@@ -197,6 +207,11 @@ export async function updateAppointmentStatus(
   const updated = await withTenant(hospitalId, async (tx) => {
     const appointment = await tx.appointment.findFirst({ where: { id: appointmentId, hospitalId } });
     if (!appointment) throw new Error("Appointment not found");
+
+    if (STATUSES_REQUIRING_APPOINTMENT_TO_HAVE_STARTED.includes(newStatus)) {
+      const startsAt = slotStartDateTime(appointment.date, appointment.startTime);
+      if (new Date() < startsAt) throw new AppointmentNotDueError(startsAt);
+    }
 
     const updated = await tx.appointment.update({
       where: { id: appointmentId },

@@ -11,12 +11,16 @@ import {
 } from "@/lib/services/appointment.service";
 import { manualBookingSchema, rescheduleSchema, appointmentStatusSchema } from "@/lib/validation/appointment.schema";
 
-export type ActionState = { error?: string; success?: boolean } | undefined;
+export type ActionState =
+  | { error?: string; fieldErrors?: Record<string, string[]>; success?: boolean }
+  | undefined;
 
 export async function createManualBookingAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const staff = await requireHospitalStaff();
   const parsed = manualBookingSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Invalid input" };
+  if (!parsed.success) {
+    return { error: "Please fix the highlighted fields", fieldErrors: parsed.error.flatten().fieldErrors };
+  }
 
   try {
     await bookAppointment({
@@ -44,7 +48,9 @@ export async function createManualBookingAction(_prev: ActionState, formData: Fo
 export async function rescheduleAppointmentAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const staff = await requireHospitalStaff();
   const parsed = rescheduleSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Invalid input" };
+  if (!parsed.success) {
+    return { error: "Please fix the highlighted fields", fieldErrors: parsed.error.flatten().fieldErrors };
+  }
 
   try {
     await rescheduleAppointment(staff.hospitalId, parsed.data.appointmentId, parsed.data.date, parsed.data.startTime);

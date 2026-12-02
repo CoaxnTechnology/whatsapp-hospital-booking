@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { FieldError } from "@/components/ui/field-error";
 import {
   Select,
   SelectContent,
@@ -23,14 +24,17 @@ export function EditUserForm({ user }: { user: User }) {
       <div className="space-y-2">
         <Label htmlFor="name">Name</Label>
         <Input id="name" name="name" defaultValue={user.name} required />
+        <FieldError messages={state?.fieldErrors?.name} />
       </div>
       <div className="space-y-2">
         <Label htmlFor="email">Email</Label>
         <Input id="email" name="email" type="email" defaultValue={user.email} required />
+        <FieldError messages={state?.fieldErrors?.email} />
       </div>
       <div className="space-y-2">
         <Label htmlFor="password">New password (leave blank to keep current)</Label>
         <Input id="password" name="password" type="password" />
+        <FieldError messages={state?.fieldErrors?.password} />
       </div>
       <div className="space-y-2">
         <Label htmlFor="role">Role</Label>

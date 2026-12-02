@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { FieldError } from "@/components/ui/field-error";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Select,
@@ -126,11 +127,13 @@ export function ManualBookingForm({ doctors }: { doctors: Doctor[] }) {
           <div className="space-y-2">
             <Label htmlFor="patientName">Patient name</Label>
             <Input id="patientName" name="patientName" required />
+            <FieldError messages={state?.fieldErrors?.patientName} />
           </div>
           <div className="grid grid-cols-3 gap-4">
             <div className="col-span-2 space-y-2">
               <Label htmlFor="patientMobile">Mobile number</Label>
               <Input id="patientMobile" name="patientMobile" required />
+              <FieldError messages={state?.fieldErrors?.patientMobile} />
             </div>
             <div className="space-y-2">
               <Label htmlFor="patientAge">Age</Label>

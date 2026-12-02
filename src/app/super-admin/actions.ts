@@ -9,14 +9,16 @@ import {
 } from "@/lib/services/hospital.service";
 import { hospitalWithAdminSchema, hospitalSchema } from "@/lib/validation/hospital.schema";
 
-export type ActionState = { error?: string; success?: boolean } | undefined;
+export type ActionState =
+  | { error?: string; fieldErrors?: Record<string, string[]>; success?: boolean }
+  | undefined;
 
 export async function createHospitalAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   await requireSuperAdmin();
 
   const parsed = hospitalWithAdminSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Invalid input" };
+    return { error: "Please fix the highlighted fields", fieldErrors: parsed.error.flatten().fieldErrors };
   }
 
   try {
@@ -35,7 +37,7 @@ export async function updateHospitalAction(id: string, _prev: ActionState, formD
 
   const parsed = hospitalSchema.safeParse(Object.fromEntries(formData));
   if (!parsed.success) {
-    return { error: parsed.error.issues[0]?.message ?? "Invalid input" };
+    return { error: "Please fix the highlighted fields", fieldErrors: parsed.error.flatten().fieldErrors };
   }
 
   try {

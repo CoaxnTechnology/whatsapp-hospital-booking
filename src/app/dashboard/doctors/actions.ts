@@ -12,12 +12,16 @@ import {
 } from "@/lib/services/doctor.service";
 import { doctorSchema, scheduleEntrySchema, unavailableDateSchema } from "@/lib/validation/doctor.schema";
 
-export type ActionState = { error?: string; success?: boolean } | undefined;
+export type ActionState =
+  | { error?: string; fieldErrors?: Record<string, string[]>; success?: boolean }
+  | undefined;
 
 export async function createDoctorAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const admin = await requireHospitalAdmin();
   const parsed = doctorSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Invalid input" };
+  if (!parsed.success) {
+    return { error: "Please fix the highlighted fields", fieldErrors: parsed.error.flatten().fieldErrors };
+  }
 
   await createDoctor(admin.hospitalId, parsed.data);
   revalidatePath("/dashboard/doctors");
@@ -27,7 +31,9 @@ export async function createDoctorAction(_prev: ActionState, formData: FormData)
 export async function updateDoctorAction(doctorId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
   const admin = await requireHospitalAdmin();
   const parsed = doctorSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Invalid input" };
+  if (!parsed.success) {
+    return { error: "Please fix the highlighted fields", fieldErrors: parsed.error.flatten().fieldErrors };
+  }
 
   await updateDoctor(admin.hospitalId, doctorId, parsed.data);
   revalidatePath(`/dashboard/doctors/${doctorId}`);
@@ -53,7 +59,9 @@ export async function saveScheduleAction(doctorId: string, entriesJson: string) 
 export async function addUnavailableDateAction(doctorId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
   const admin = await requireHospitalAdmin();
   const parsed = unavailableDateSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Invalid date" };
+  if (!parsed.success) {
+    return { error: "Please fix the highlighted fields", fieldErrors: parsed.error.flatten().fieldErrors };
+  }
 
   await addUnavailableDate(admin.hospitalId, doctorId, parsed.data);
   revalidatePath(`/dashboard/doctors/${doctorId}`);

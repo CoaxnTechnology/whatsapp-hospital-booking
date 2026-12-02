@@ -1,11 +1,12 @@
 import { z } from "zod";
+import { nameSchema, phoneSchema } from "@/lib/validation/common.schema";
 
 export const manualBookingSchema = z.object({
   doctorId: z.string().min(1),
   date: z.string().date(),
   startTime: z.string().regex(/^([01]\d|2[0-3]):([0-5]\d)$/),
-  patientName: z.string().min(2, "Patient name is required"),
-  patientMobile: z.string().min(6, "Enter a valid mobile number"),
+  patientName: nameSchema,
+  patientMobile: phoneSchema,
   patientAge: z.coerce.number().int().min(0).max(130).optional(),
   patientGender: z.string().optional(),
   notes: z.string().optional(),

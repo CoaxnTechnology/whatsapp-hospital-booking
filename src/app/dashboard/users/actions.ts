@@ -5,13 +5,19 @@ import { requireHospitalAdmin } from "@/lib/auth/rbac";
 import { createHospitalUser, updateHospitalUser, setHospitalUserStatus } from "@/lib/services/user.service";
 import { hospitalUserSchema } from "@/lib/validation/user.schema";
 
-export type ActionState = { error?: string; success?: boolean } | undefined;
+export type ActionState =
+  | { error?: string; fieldErrors?: Record<string, string[]>; success?: boolean }
+  | undefined;
 
 export async function createHospitalUserAction(_prev: ActionState, formData: FormData): Promise<ActionState> {
   const admin = await requireHospitalAdmin();
   const parsed = hospitalUserSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Invalid input" };
-  if (!parsed.data.password) return { error: "Password is required for a new user" };
+  if (!parsed.success) {
+    return { error: "Please fix the highlighted fields", fieldErrors: parsed.error.flatten().fieldErrors };
+  }
+  if (!parsed.data.password) {
+    return { error: "Password is required for a new user", fieldErrors: { password: ["Password is required for a new user"] } };
+  }
 
   try {
     await createHospitalUser(admin.hospitalId, parsed.data);
@@ -26,7 +32,9 @@ export async function createHospitalUserAction(_prev: ActionState, formData: For
 export async function updateHospitalUserAction(userId: string, _prev: ActionState, formData: FormData): Promise<ActionState> {
   const admin = await requireHospitalAdmin();
   const parsed = hospitalUserSchema.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message ?? "Invalid input" };
+  if (!parsed.success) {
+    return { error: "Please fix the highlighted fields", fieldErrors: parsed.error.flatten().fieldErrors };
+  }
 
   try {
     await updateHospitalUser(admin.hospitalId, userId, parsed.data);

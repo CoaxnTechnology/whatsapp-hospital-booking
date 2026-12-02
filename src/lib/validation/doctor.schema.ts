@@ -1,7 +1,8 @@
 import { z } from "zod";
+import { nameSchema } from "@/lib/validation/common.schema";
 
 export const doctorSchema = z.object({
-  name: z.string().min(2, "Name is required"),
+  name: nameSchema,
   specialization: z.string().min(2, "Specialization is required"),
   qualification: z.string().optional(),
   profileImageUrl: z.string().url().optional().or(z.literal("")),
