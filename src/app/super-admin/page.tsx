@@ -1,36 +1,37 @@
-import { Building2, ShieldCheck, ShieldAlert, CalendarCheck2 } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
+import {
+  Building2,
+  ShieldCheck,
+  ShieldAlert,
+  CalendarCheck2,
+  Stethoscope,
+  Users,
+  Sparkles,
+} from "lucide-react";
 import { getPlatformMetrics } from "@/lib/services/hospital.service";
+import { StatCard } from "@/components/dashboard/stat-card";
 
 export default async function SuperAdminOverviewPage() {
   const metrics = await getPlatformMetrics();
 
   const cards = [
-    { label: "Total hospitals", value: metrics.totalHospitals, icon: Building2, tone: "text-primary bg-primary/10" },
-    { label: "Active hospitals", value: metrics.activeHospitals, icon: ShieldCheck, tone: "text-emerald-600 bg-emerald-500/10 dark:text-emerald-400" },
-    { label: "Suspended hospitals", value: metrics.suspendedHospitals, icon: ShieldAlert, tone: "text-amber-600 bg-amber-500/10 dark:text-amber-400" },
-    { label: "Total appointments (all time)", value: metrics.totalAppointments, icon: CalendarCheck2, tone: "text-blue-600 bg-blue-500/10 dark:text-blue-400" },
+    { label: "Total hospitals", value: metrics.totalHospitals, icon: <Building2 className="size-5" />, tone: "primary" as const },
+    { label: "Active hospitals", value: metrics.activeHospitals, icon: <ShieldCheck className="size-5" />, tone: "green" as const },
+    { label: "Suspended hospitals", value: metrics.suspendedHospitals, icon: <ShieldAlert className="size-5" />, tone: "amber" as const },
+    { label: "New this month", value: metrics.hospitalsThisMonth, icon: <Sparkles className="size-5" />, tone: "violet" as const },
+    { label: "Total doctors", value: metrics.totalDoctors, icon: <Stethoscope className="size-5" />, tone: "cyan" as const },
+    { label: "Total patients", value: metrics.totalPatients, icon: <Users className="size-5" />, tone: "rose" as const },
+    { label: "Appointments (all time)", value: metrics.totalAppointments, icon: <CalendarCheck2 className="size-5" />, tone: "blue" as const },
   ];
 
   return (
     <div className="space-y-6">
-      <div>
+      <div className="rounded-xl bg-gradient-to-br from-primary/[0.06] to-transparent px-5 py-4 ring-1 ring-foreground/5 dark:from-primary/[0.12]">
         <h1 className="text-2xl font-semibold tracking-tight">Platform Overview</h1>
         <p className="text-sm text-muted-foreground">A snapshot of every hospital on the platform.</p>
       </div>
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        {cards.map((c) => (
-          <Card key={c.label} className="gap-2">
-            <CardContent className="flex items-start justify-between px-5">
-              <div>
-                <p className="text-sm font-medium text-muted-foreground">{c.label}</p>
-                <p className="mt-1 text-3xl font-semibold tabular-nums">{c.value}</p>
-              </div>
-              <span className={`flex size-10 shrink-0 items-center justify-center rounded-lg ${c.tone}`}>
-                <c.icon className="size-5" />
-              </span>
-            </CardContent>
-          </Card>
+        {cards.map((c, i) => (
+          <StatCard key={c.label} label={c.label} value={c.value} icon={c.icon} tone={c.tone} index={i} />
         ))}
       </div>
     </div>

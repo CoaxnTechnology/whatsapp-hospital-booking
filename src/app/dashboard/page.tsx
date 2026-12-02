@@ -1,37 +1,63 @@
 import Link from "next/link";
-import { CalendarClock, CheckCircle2, UserCheck, XCircle, UserX, Plus, ListChecks } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
+import {
+  CalendarClock,
+  CheckCircle2,
+  UserCheck,
+  XCircle,
+  UserX,
+  Plus,
+  ListChecks,
+  CalendarRange,
+  Stethoscope,
+  Users,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireHospitalStaff } from "@/lib/auth/rbac";
 import { getDashboardSummary, listAppointments } from "@/lib/services/appointment.service";
+import { listActiveDoctors } from "@/lib/services/doctor.service";
+import { listPatients } from "@/lib/services/patient.service";
 import { AppointmentStatusBadge } from "@/components/dashboard/appointment-status-badge";
+import { StatCard } from "@/components/dashboard/stat-card";
 
 function todayKey() {
   return new Date().toISOString().slice(0, 10);
 }
 
+function addDaysKey(key: string, days: number) {
+  const d = new Date(`${key}T00:00:00.000Z`);
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().slice(0, 10);
+}
+
 export default async function DashboardOverviewPage() {
   const staff = await requireHospitalStaff();
   const today = todayKey();
+  const weekEnd = addDaysKey(today, 6);
 
-  const [summary, todaysAppointments] = await Promise.all([
+  const [summary, todaysAppointments, thisWeek, activeDoctors, patients] = await Promise.all([
     getDashboardSummary(staff.hospitalId, today),
     listAppointments(staff.hospitalId, { date: today }),
+    listAppointments(staff.hospitalId, { dateFrom: today, dateTo: weekEnd }),
+    listActiveDoctors(staff.hospitalId),
+    listPatients(staff.hospitalId),
   ]);
 
   const cards = [
-    { label: "Total today", value: summary.total, icon: ListChecks, tone: "text-primary bg-primary/10" },
-    { label: "Confirmed", value: summary.confirmed, icon: CalendarClock, tone: "text-blue-600 bg-blue-500/10 dark:text-blue-400" },
-    { label: "Arrived", value: summary.arrived, icon: UserCheck, tone: "text-amber-600 bg-amber-500/10 dark:text-amber-400" },
-    { label: "Completed", value: summary.completed, icon: CheckCircle2, tone: "text-emerald-600 bg-emerald-500/10 dark:text-emerald-400" },
-    { label: "Cancelled", value: summary.cancelled, icon: XCircle, tone: "text-rose-600 bg-rose-500/10 dark:text-rose-400" },
-    { label: "No-show", value: summary.noShow, icon: UserX, tone: "text-slate-600 bg-slate-500/10 dark:text-slate-400" },
+    { label: "Total today", value: summary.total, icon: <ListChecks className="size-4.5" />, tone: "primary" as const },
+    { label: "This week", value: thisWeek.length, icon: <CalendarRange className="size-4.5" />, tone: "violet" as const },
+    { label: "Confirmed", value: summary.confirmed, icon: <CalendarClock className="size-4.5" />, tone: "blue" as const },
+    { label: "Arrived", value: summary.arrived, icon: <UserCheck className="size-4.5" />, tone: "amber" as const },
+    { label: "Completed", value: summary.completed, icon: <CheckCircle2 className="size-4.5" />, tone: "green" as const },
+    { label: "Cancelled", value: summary.cancelled, icon: <XCircle className="size-4.5" />, tone: "rose" as const },
+    { label: "No-show", value: summary.noShow, icon: <UserX className="size-4.5" />, tone: "slate" as const },
+    { label: "Active doctors", value: activeDoctors.length, icon: <Stethoscope className="size-4.5" />, tone: "cyan" as const },
+    { label: "Total patients", value: patients.length, icon: <Users className="size-4.5" />, tone: "green" as const },
   ];
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between rounded-xl bg-gradient-to-br from-primary/[0.06] to-transparent px-5 py-4 ring-1 ring-foreground/5 dark:from-primary/[0.12]">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Today&apos;s Appointments</h1>
           <p className="text-sm text-muted-foreground">
@@ -41,19 +67,9 @@ export default async function DashboardOverviewPage() {
         <Button render={<Link href="/dashboard/appointments/new"><Plus className="size-4" />New Appointment</Link>} />
       </div>
 
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">
-        {cards.map((c) => (
-          <Card key={c.label} className="gap-2 py-4">
-            <CardContent className="flex items-center gap-3 px-4">
-              <span className={`flex size-9 shrink-0 items-center justify-center rounded-lg ${c.tone}`}>
-                <c.icon className="size-4.5" />
-              </span>
-              <div>
-                <p className="text-2xl font-semibold tabular-nums">{c.value}</p>
-                <p className="text-xs text-muted-foreground">{c.label}</p>
-              </div>
-            </CardContent>
-          </Card>
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+        {cards.map((c, i) => (
+          <StatCard key={c.label} label={c.label} value={c.value} icon={c.icon} tone={c.tone} index={i} />
         ))}
       </div>
 

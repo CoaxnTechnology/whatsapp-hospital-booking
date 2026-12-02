@@ -71,13 +71,34 @@ export async function setHospitalStatus(id: string, status: "ACTIVE" | "SUSPENDE
 }
 
 export async function getPlatformMetrics() {
-  const [totalHospitals, activeHospitals, suspendedHospitals, totalAppointments] = await Promise.all([
+  const startOfMonth = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1));
+
+  const [
+    totalHospitals,
+    activeHospitals,
+    suspendedHospitals,
+    totalAppointments,
+    totalDoctors,
+    totalPatients,
+    hospitalsThisMonth,
+  ] = await Promise.all([
     prisma.hospital.count(),
     prisma.hospital.count({ where: { status: "ACTIVE" } }),
     prisma.hospital.count({ where: { status: "SUSPENDED" } }),
     withSuperAdminBypass((tx) => tx.appointment.count()),
+    withSuperAdminBypass((tx) => tx.doctor.count()),
+    withSuperAdminBypass((tx) => tx.patient.count()),
+    prisma.hospital.count({ where: { createdAt: { gte: startOfMonth } } }),
   ]);
-  return { totalHospitals, activeHospitals, suspendedHospitals, totalAppointments };
+  return {
+    totalHospitals,
+    activeHospitals,
+    suspendedHospitals,
+    totalAppointments,
+    totalDoctors,
+    totalPatients,
+    hospitalsThisMonth,
+  };
 }
 
 export async function listWhatsappConnections() {
