@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireHospitalAdmin } from "@/lib/auth/rbac";
 import { getHospitalById } from "@/lib/services/hospital.service";
@@ -17,6 +18,16 @@ export default async function HospitalSettingsPage() {
         </CardHeader>
         <CardContent>
           <HospitalProfileForm hospital={hospital} />
+        </CardContent>
+      </Card>
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">WhatsApp Connection</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Link href="/dashboard/settings/whatsapp" className="text-sm font-medium underline underline-offset-4">
+            Manage WhatsApp account connection →
+          </Link>
         </CardContent>
       </Card>
     </div>
