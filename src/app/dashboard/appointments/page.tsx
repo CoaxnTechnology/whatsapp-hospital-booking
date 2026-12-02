@@ -6,6 +6,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { requireHospitalStaff } from "@/lib/auth/rbac";
 import { listAppointmentsPaginated } from "@/lib/services/appointment.service";
 import { listDoctors } from "@/lib/services/doctor.service";
+import { getHospitalById } from "@/lib/services/hospital.service";
 import { AppointmentStatusBadge } from "@/components/dashboard/appointment-status-badge";
 import { Pagination } from "@/components/ui/pagination";
 import { cn } from "@/lib/utils";
@@ -62,7 +63,7 @@ export default async function AppointmentsPage({
 
   const page = Math.max(1, Number(sp.page) || 1);
 
-  const [{ items: appointments, total }, doctors] = await Promise.all([
+  const [{ items: appointments, total }, doctors, hospital] = await Promise.all([
     listAppointmentsPaginated(
       staff.hospitalId,
       {
@@ -76,7 +77,9 @@ export default async function AppointmentsPage({
       { page, pageSize: PAGE_SIZE },
     ),
     listDoctors(staff.hospitalId),
+    getHospitalById(staff.hospitalId),
   ]);
+  const hospitalTimezone = hospital?.timezone ?? "UTC";
 
   return (
     <div className="space-y-6">
@@ -158,6 +161,7 @@ export default async function AppointmentsPage({
                       status={a.status}
                       currentDate={a.date.toISOString().slice(0, 10)}
                       currentStartTime={a.startTime}
+                      hospitalTimezone={hospitalTimezone}
                     />
                   </TableCell>
                 </TableRow>

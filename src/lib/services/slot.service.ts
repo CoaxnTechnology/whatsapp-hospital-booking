@@ -1,4 +1,5 @@
 import { withTenant } from "@/lib/db/tenant";
+import { nowInTimezone } from "@/lib/timezone";
 
 function toMinutes(hhmm: string): number {
   const [h, m] = hhmm.split(":").map(Number);
@@ -13,7 +14,7 @@ function toHHMM(minutes: number): string {
   return `${h}:${m}`;
 }
 
-/** YYYY-MM-DD in local (server) time, matching how dates are stored/compared here. */
+/** YYYY-MM-DD, matching how dates are stored/compared here (UTC-anchored midnight). */
 function dateKey(d: Date): string {
   return d.toISOString().slice(0, 10);
 }
@@ -60,7 +61,10 @@ export async function getAvailableSlots(
   date: string, // YYYY-MM-DD
 ): Promise<Slot[]> {
   return withTenant(hospitalId, async (tx) => {
-    const doctor = await tx.doctor.findFirst({ where: { id: doctorId, hospitalId } });
+    const [doctor, hospital] = await Promise.all([
+      tx.doctor.findFirst({ where: { id: doctorId, hospitalId } }),
+      tx.hospital.findUnique({ where: { id: hospitalId }, select: { timezone: true } }),
+    ]);
     if (!doctor || doctor.status !== "ACTIVE") return [];
 
     const target = new Date(`${date}T00:00:00.000Z`);
@@ -84,11 +88,8 @@ export async function getAvailableSlots(
     });
     const bookedTimes = new Set(booked.map((b) => b.startTime));
 
-    const todayKey = dateKey(new Date());
+    const { dateKey: todayKey, minutes: nowMinutes } = nowInTimezone(hospital?.timezone ?? "UTC");
     const isToday = date === todayKey;
-    const nowMinutes = toMinutes(
-      new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false }),
-    );
 
     return allSlots.filter((s) => {
       if (bookedTimes.has(s.startTime)) return false;
@@ -104,9 +105,15 @@ export async function getAvailableDates(
   doctorId: string,
   daysAhead = 30,
 ): Promise<string[]> {
+  const hospital = await withTenant(hospitalId, (tx) =>
+    tx.hospital.findUnique({ where: { id: hospitalId }, select: { timezone: true } }),
+  );
+  const { dateKey: todayKey } = nowInTimezone(hospital?.timezone ?? "UTC");
+  const start = new Date(`${todayKey}T00:00:00.000Z`);
+
   const dates: string[] = [];
   for (let i = 0; i < daysAhead; i++) {
-    const d = new Date();
+    const d = new Date(start);
     d.setUTCDate(d.getUTCDate() + i);
     const key = dateKey(d);
     const slots = await getAvailableSlots(hospitalId, doctorId, key);

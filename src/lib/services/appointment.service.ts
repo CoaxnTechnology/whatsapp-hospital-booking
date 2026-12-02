@@ -4,13 +4,11 @@ import type { AppointmentSource, AppointmentStatus } from "@/generated/prisma/en
 import { withTenant } from "@/lib/db/tenant";
 import { findOrCreatePatient, findPatientByMobile } from "@/lib/services/patient.service";
 import { carveSlots } from "@/lib/services/slot.service";
+import { zonedTimeToUtc } from "@/lib/timezone";
 import { scheduleAppointmentReminders, cancelAppointmentReminders } from "@/lib/queue/queues";
 
-function slotStartDateTime(date: Date, startTime: string): Date {
-  const [h, m] = startTime.split(":").map(Number);
-  const dt = new Date(date);
-  dt.setUTCHours(h, m, 0, 0);
-  return dt;
+function slotStartDateTime(date: Date, startTime: string, timezone: string): Date {
+  return zonedTimeToUtc(date.toISOString().slice(0, 10), startTime, timezone);
 }
 
 export class SlotUnavailableError extends Error {
@@ -64,7 +62,7 @@ type BookInput = {
  * requests race) surface as SlotUnavailableError instead of a raw DB error.
  */
 export async function bookAppointment(input: BookInput) {
-  const appointment = await withTenant(input.hospitalId, async (tx) => {
+  const { appointment, timezone } = await withTenant(input.hospitalId, async (tx) => {
     const doctor = await tx.doctor.findFirst({
       where: { id: input.doctorId, hospitalId: input.hospitalId, status: "ACTIVE" },
     });
@@ -121,7 +119,7 @@ export async function bookAppointment(input: BookInput) {
         },
       });
 
-      return appointment;
+      return { appointment, timezone: hospital.timezone };
     } catch (error) {
       if (isUniqueConstraintViolation(error)) throw new SlotUnavailableError();
       throw error;
@@ -132,7 +130,7 @@ export async function bookAppointment(input: BookInput) {
   await scheduleAppointmentReminders({
     hospitalId: input.hospitalId,
     appointmentId: appointment.id,
-    appointmentStartsAt: slotStartDateTime(appointment.date, appointment.startTime),
+    appointmentStartsAt: slotStartDateTime(appointment.date, appointment.startTime, timezone),
   });
 
   return appointment;
@@ -144,14 +142,17 @@ export async function rescheduleAppointment(
   newDate: string,
   newStartTime: string,
 ) {
-  const updated = await withTenant(hospitalId, async (tx) => {
+  const { appointment: updated, timezone } = await withTenant(hospitalId, async (tx) => {
     const appointment = await tx.appointment.findFirst({ where: { id: appointmentId, hospitalId } });
     if (!appointment) throw new Error("Appointment not found");
     if (appointment.status === "CANCELLED" || appointment.status === "COMPLETED") {
       throw new Error("This appointment can no longer be rescheduled");
     }
 
-    const doctor = await tx.doctor.findUniqueOrThrow({ where: { id: appointment.doctorId } });
+    const [doctor, hospital] = await Promise.all([
+      tx.doctor.findUniqueOrThrow({ where: { id: appointment.doctorId } }),
+      tx.hospital.findUniqueOrThrow({ where: { id: hospitalId } }),
+    ]);
     const date = new Date(`${newDate}T00:00:00.000Z`);
 
     const alreadyBooked = await tx.appointment.findFirst({
@@ -177,11 +178,12 @@ export async function rescheduleAppointment(
       // Reserving the new slot and releasing the old one is one write to the
       // same row inside this transaction — there's no window where both or
       // neither slot is held.
-      return await tx.appointment.update({
+      const appointment = await tx.appointment.update({
         where: { id: appointmentId },
         data: { date, startTime: validSlot.startTime, endTime: validSlot.endTime },
         include: { doctor: true, patient: true },
       });
+      return { appointment, timezone: hospital.timezone };
     } catch (error) {
       if (isUniqueConstraintViolation(error)) throw new SlotUnavailableError();
       throw error;
@@ -192,7 +194,7 @@ export async function rescheduleAppointment(
   await scheduleAppointmentReminders({
     hospitalId,
     appointmentId: updated.id,
-    appointmentStartsAt: slotStartDateTime(updated.date, updated.startTime),
+    appointmentStartsAt: slotStartDateTime(updated.date, updated.startTime, timezone),
   });
 
   return updated;
@@ -209,7 +211,8 @@ export async function updateAppointmentStatus(
     if (!appointment) throw new Error("Appointment not found");
 
     if (STATUSES_REQUIRING_APPOINTMENT_TO_HAVE_STARTED.includes(newStatus)) {
-      const startsAt = slotStartDateTime(appointment.date, appointment.startTime);
+      const hospital = await tx.hospital.findUniqueOrThrow({ where: { id: hospitalId } });
+      const startsAt = slotStartDateTime(appointment.date, appointment.startTime, hospital.timezone);
       if (new Date() < startsAt) throw new AppointmentNotDueError(startsAt);
     }
 

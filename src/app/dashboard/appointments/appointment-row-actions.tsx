@@ -23,6 +23,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import type { AppointmentStatus } from "@/generated/prisma/enums";
+import { zonedTimeToUtc } from "@/lib/timezone";
 import { updateAppointmentStatusAction, cancelAppointmentAction } from "./actions";
 import { RescheduleDialog } from "./reschedule-dialog";
 
@@ -66,12 +67,14 @@ export function AppointmentRowActions({
   status,
   currentDate,
   currentStartTime,
+  hospitalTimezone,
 }: {
   appointmentId: string;
   doctorId: string;
   status: AppointmentStatus;
   currentDate: string;
   currentStartTime: string;
+  hospitalTimezone: string;
 }) {
   const [pending, startTransition] = useTransition();
   const [rescheduleOpen, setRescheduleOpen] = useState(false);
@@ -79,12 +82,11 @@ export function AppointmentRowActions({
   const isFinal = status === "CANCELLED" || status === "COMPLETED";
 
   // Mirrors the server-side slotStartDateTime() check in appointment.service.ts:
-  // Arrived/Completed/No-show only make sense once the slot has actually begun.
-  const [h, m] = currentStartTime.split(":").map(Number);
-  const startsAt = new Date(`${currentDate}T00:00:00.000Z`);
-  startsAt.setUTCHours(h, m, 0, 0);
+  // Arrived/Completed/No-show only make sense once the slot has actually
+  // begun, evaluated in the hospital's own timezone (not the browser's).
+  const startsAt = zonedTimeToUtc(currentDate, currentStartTime, hospitalTimezone);
   const hasStarted = new Date() >= startsAt;
-  const notDueLabel = `Available from ${startsAt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`;
+  const notDueLabel = `Available from ${startsAt.toLocaleTimeString([], { hour: "numeric", minute: "2-digit", timeZone: hospitalTimezone })}`;
 
   function setStatus(next: AppointmentStatus, label: string) {
     startTransition(async () => {
