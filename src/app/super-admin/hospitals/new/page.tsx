@@ -1,22 +1,39 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Building2, Clock, Loader2, Mail, MapPin, Phone, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { FieldError } from "@/components/ui/field-error";
+import { FormField } from "@/components/ui/form-field";
+import { PasswordField } from "@/components/ui/password-field";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { createHospitalAction, type ActionState } from "@/app/super-admin/actions";
+import { hospitalWithAdminSchema, type HospitalWithAdminInput } from "@/lib/validation/hospital.schema";
+import { objectToFormData } from "@/lib/utils";
 
 export default function NewHospitalPage() {
   const router = useRouter();
   const [state, formAction, pending] = useActionState<ActionState, FormData>(createHospitalAction, undefined);
 
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<HospitalWithAdminInput>({
+    resolver: zodResolver(hospitalWithAdminSchema),
+    mode: "onTouched",
+    defaultValues: { timezone: "Asia/Kolkata" },
+  });
+
   useEffect(() => {
     if (state?.success) router.push("/super-admin/hospitals");
   }, [state, router]);
+
+  function onValid(data: HospitalWithAdminInput) {
+    formAction(objectToFormData(data));
+  }
 
   return (
     <div className="max-w-xl space-y-6">
@@ -26,68 +43,77 @@ export default function NewHospitalPage() {
           <CardTitle className="text-base">Hospital details</CardTitle>
         </CardHeader>
         <CardContent>
-          <form action={formAction} className="space-y-4">
-            <Field label="Hospital name" name="name" required errors={state?.fieldErrors?.name} />
-            <Field label="Address" name="address" />
-            <Field label="Contact person" name="contactPerson" errors={state?.fieldErrors?.contactPerson} />
+          <form onSubmit={handleSubmit(onValid)} className="space-y-4">
+            <FormField
+              label="Hospital name"
+              icon={<Building2 className="size-4" />}
+              error={errors.name?.message}
+              {...register("name")}
+            />
+            <FormField
+              label="Address"
+              icon={<MapPin className="size-4" />}
+              error={errors.address?.message}
+              {...register("address")}
+            />
+            <FormField
+              label="Contact person"
+              icon={<User className="size-4" />}
+              error={errors.contactPerson?.message}
+              {...register("contactPerson")}
+            />
             <div className="grid grid-cols-2 gap-4">
-              <Field label="Email" name="email" type="email" errors={state?.fieldErrors?.email} />
-              <Field label="Phone" name="phone" errors={state?.fieldErrors?.phone} />
+              <FormField
+                label="Email"
+                icon={<Mail className="size-4" />}
+                type="email"
+                error={errors.email?.message}
+                {...register("email")}
+              />
+              <FormField
+                label="Phone"
+                icon={<Phone className="size-4" />}
+                error={errors.phone?.message}
+                {...register("phone")}
+              />
             </div>
-            <Field label="Timezone" name="timezone" defaultValue="Asia/Kolkata" required />
+            <FormField
+              label="Timezone"
+              icon={<Clock className="size-4" />}
+              error={errors.timezone?.message}
+              {...register("timezone")}
+            />
 
-            <div className="border-t pt-4">
-              <p className="mb-3 text-sm font-medium">First Hospital Admin account</p>
-              <div className="space-y-4">
-                <Field label="Admin name" name="adminName" required errors={state?.fieldErrors?.adminName} />
-                <Field
-                  label="Admin email"
-                  name="adminEmail"
-                  type="email"
-                  required
-                  errors={state?.fieldErrors?.adminEmail}
-                />
-                <Field
-                  label="Admin password"
-                  name="adminPassword"
-                  type="password"
-                  required
-                  errors={state?.fieldErrors?.adminPassword}
-                />
-              </div>
+            <div className="space-y-4 border-t pt-4">
+              <p className="text-sm font-medium">First Hospital Admin account</p>
+              <FormField
+                label="Admin name"
+                icon={<User className="size-4" />}
+                error={errors.adminName?.message}
+                {...register("adminName")}
+              />
+              <FormField
+                label="Admin email"
+                icon={<Mail className="size-4" />}
+                type="email"
+                error={errors.adminEmail?.message}
+                {...register("adminEmail")}
+              />
+              <PasswordField
+                label="Admin password"
+                error={errors.adminPassword?.message}
+                {...register("adminPassword")}
+              />
             </div>
 
             {state?.error && <p className="text-sm text-destructive">{state.error}</p>}
             <Button type="submit" disabled={pending}>
+              {pending && <Loader2 className="size-4 animate-spin" />}
               {pending ? "Creating…" : "Create hospital"}
             </Button>
           </form>
         </CardContent>
       </Card>
-    </div>
-  );
-}
-
-function Field({
-  label,
-  name,
-  type = "text",
-  required,
-  defaultValue,
-  errors,
-}: {
-  label: string;
-  name: string;
-  type?: string;
-  required?: boolean;
-  defaultValue?: string;
-  errors?: string[];
-}) {
-  return (
-    <div className="space-y-2">
-      <Label htmlFor={name}>{label}</Label>
-      <Input id={name} name={name} type={type} required={required} defaultValue={defaultValue} />
-      <FieldError messages={errors} />
     </div>
   );
 }

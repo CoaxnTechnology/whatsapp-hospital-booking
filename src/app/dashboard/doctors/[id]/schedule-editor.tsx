@@ -2,6 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
+import { Clock, Loader2 } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -61,22 +63,32 @@ export function ScheduleEditor({ doctorId, schedules }: { doctorId: string; sche
   return (
     <div className="space-y-3">
       {rows.map((row, weekday) => (
-        <div key={weekday} className="flex flex-wrap items-center gap-3 rounded-md border p-3">
-          <div className="flex w-36 items-center gap-2">
+        <div
+          key={weekday}
+          className={cn(
+            "flex flex-wrap items-center gap-3 rounded-lg border p-3 transition-colors",
+            row.enabled ? "border-primary/20 bg-primary/[0.03]" : "bg-muted/20",
+          )}
+        >
+          <div className="flex w-36 shrink-0 items-center gap-2">
             <Checkbox checked={row.enabled} onCheckedChange={(c) => updateRow(weekday, { enabled: Boolean(c) })} />
             <Label className="font-medium">{WEEKDAYS[weekday]}</Label>
           </div>
-          {row.enabled && (
-            <>
+          {row.enabled ? (
+            <div className="flex flex-wrap items-center gap-3">
               <TimeField label="Start" value={row.startTime} onChange={(v) => updateRow(weekday, { startTime: v })} />
               <TimeField label="End" value={row.endTime} onChange={(v) => updateRow(weekday, { endTime: v })} />
+              <span className="mx-1 hidden h-6 w-px bg-border sm:block" />
               <TimeField label="Break start" value={row.breakStart} onChange={(v) => updateRow(weekday, { breakStart: v })} />
               <TimeField label="Break end" value={row.breakEnd} onChange={(v) => updateRow(weekday, { breakEnd: v })} />
-            </>
+            </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">Not available</p>
           )}
         </div>
       ))}
       <Button onClick={save} disabled={pending}>
+        {pending && <Loader2 className="size-4 animate-spin" />}
         {pending ? "Saving…" : "Save schedule"}
       </Button>
     </div>
@@ -85,9 +97,10 @@ export function ScheduleEditor({ doctorId, schedules }: { doctorId: string; sche
 
 function TimeField({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
   return (
-    <div className="flex items-center gap-2 text-sm">
+    <div className="flex items-center gap-1.5 text-sm">
+      <Clock className="size-3.5 text-muted-foreground" />
       <Label className="text-xs text-muted-foreground">{label}</Label>
-      <Input type="time" value={value} onChange={(e) => onChange(e.target.value)} className="w-28" />
+      <Input type="time" value={value} onChange={(e) => onChange(e.target.value)} className="h-8 w-28" />
     </div>
   );
 }

@@ -2,11 +2,15 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { useForm, useWatch } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import type { z } from "zod";
+import { User, Phone, Cake, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { FieldError } from "@/components/ui/field-error";
+import { FormField } from "@/components/ui/form-field";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Select,
@@ -16,6 +20,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { createManualBookingAction, type ActionState } from "@/app/dashboard/appointments/actions";
+import { manualBookingSchema, type ManualBookingInput } from "@/lib/validation/appointment.schema";
+import { objectToFormData } from "@/lib/utils";
 
 type Doctor = { id: string; name: string; specialization: string };
 
@@ -23,17 +29,30 @@ export function ManualBookingForm({ doctors }: { doctors: Doctor[] }) {
   const router = useRouter();
   const [state, formAction, pending] = useActionState<ActionState, FormData>(createManualBookingAction, undefined);
 
-  const [doctorId, setDoctorId] = useState("");
   const [dates, setDates] = useState<string[]>([]);
-  const [date, setDate] = useState("");
   const [slots, setSlots] = useState<{ startTime: string }[]>([]);
-  const [startTime, setStartTime] = useState("");
+
+  const {
+    register,
+    handleSubmit,
+    control,
+    setValue,
+    formState: { errors },
+  } = useForm<z.input<typeof manualBookingSchema>, unknown, ManualBookingInput>({
+    resolver: zodResolver(manualBookingSchema),
+    mode: "onTouched",
+    defaultValues: { doctorId: "", date: "", startTime: "" },
+  });
+
+  const doctorId = useWatch({ control, name: "doctorId" });
+  const date = useWatch({ control, name: "date" });
+  const startTime = useWatch({ control, name: "startTime" });
 
   useEffect(() => {
     if (state?.success) router.push("/dashboard/appointments");
   }, [state, router]);
 
-  // Resetting the downstream selections lives in the onValueChange handlers
+  // Resetting downstream selections lives in the onValueChange handlers
   // below (synchronous, at the point the selection actually changes) rather
   // than at the top of these effects — these effects only do the one thing
   // an effect should: fetch from an external system and store the result.
@@ -52,17 +71,21 @@ export function ManualBookingForm({ doctors }: { doctors: Doctor[] }) {
   }, [doctorId, date]);
 
   function handleDoctorChange(value: string) {
-    setDoctorId(value);
+    setValue("doctorId", value, { shouldValidate: true });
     setDates([]);
-    setDate("");
+    setValue("date", "");
     setSlots([]);
-    setStartTime("");
+    setValue("startTime", "");
   }
 
   function handleDateChange(value: string) {
-    setDate(value);
+    setValue("date", value, { shouldValidate: true });
     setSlots([]);
-    setStartTime("");
+    setValue("startTime", "");
+  }
+
+  function onValid(data: ManualBookingInput) {
+    formAction(objectToFormData(data));
   }
 
   return (
@@ -71,11 +94,11 @@ export function ManualBookingForm({ doctors }: { doctors: Doctor[] }) {
         <CardTitle className="text-base">Booking details</CardTitle>
       </CardHeader>
       <CardContent>
-        <form action={formAction} className="space-y-4">
-          <div className="space-y-2">
+        <form onSubmit={handleSubmit(onValid)} className="space-y-4">
+          <div className="space-y-1.5">
             <Label>Doctor</Label>
             <Select value={doctorId} onValueChange={(v) => handleDoctorChange(v ?? "")}>
-              <SelectTrigger className="w-full">
+              <SelectTrigger className="w-full" aria-invalid={!!errors.doctorId}>
                 <SelectValue placeholder="Select a doctor" />
               </SelectTrigger>
               <SelectContent>
@@ -86,14 +109,14 @@ export function ManualBookingForm({ doctors }: { doctors: Doctor[] }) {
                 ))}
               </SelectContent>
             </Select>
-            <input type="hidden" name="doctorId" value={doctorId} />
+            <FieldError message={errors.doctorId?.message} />
           </div>
 
           <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <Label>Date</Label>
               <Select value={date} onValueChange={(v) => handleDateChange(v ?? "")} disabled={!doctorId}>
-                <SelectTrigger className="w-full">
+                <SelectTrigger className="w-full" aria-invalid={!!errors.date}>
                   <SelectValue placeholder={doctorId ? "Select a date" : "Pick a doctor first"} />
                 </SelectTrigger>
                 <SelectContent>
@@ -104,12 +127,16 @@ export function ManualBookingForm({ doctors }: { doctors: Doctor[] }) {
                   ))}
                 </SelectContent>
               </Select>
-              <input type="hidden" name="date" value={date} />
+              <FieldError message={errors.date?.message} />
             </div>
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <Label>Time</Label>
-              <Select value={startTime} onValueChange={(v) => setStartTime(v ?? "")} disabled={!date}>
-                <SelectTrigger className="w-full">
+              <Select
+                value={startTime}
+                onValueChange={(v) => setValue("startTime", v ?? "", { shouldValidate: true })}
+                disabled={!date}
+              >
+                <SelectTrigger className="w-full" aria-invalid={!!errors.startTime}>
                   <SelectValue placeholder={date ? "Select a time" : "Pick a date first"} />
                 </SelectTrigger>
                 <SelectContent>
@@ -120,37 +147,43 @@ export function ManualBookingForm({ doctors }: { doctors: Doctor[] }) {
                   ))}
                 </SelectContent>
               </Select>
-              <input type="hidden" name="startTime" value={startTime} />
+              <FieldError message={errors.startTime?.message} />
             </div>
           </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="patientName">Patient name</Label>
-            <Input id="patientName" name="patientName" required />
-            <FieldError messages={state?.fieldErrors?.patientName} />
-          </div>
+          <FormField
+            label="Patient name"
+            icon={<User className="size-4" />}
+            placeholder="Full name"
+            error={errors.patientName?.message ?? state?.fieldErrors?.patientName?.[0]}
+            {...register("patientName")}
+          />
           <div className="grid grid-cols-3 gap-4">
-            <div className="col-span-2 space-y-2">
-              <Label htmlFor="patientMobile">Mobile number</Label>
-              <Input id="patientMobile" name="patientMobile" required />
-              <FieldError messages={state?.fieldErrors?.patientMobile} />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="patientAge">Age</Label>
-              <Input id="patientAge" name="patientAge" type="number" />
-            </div>
+            <FormField
+              label="Mobile number"
+              icon={<Phone className="size-4" />}
+              placeholder="+91…"
+              containerClassName="col-span-2"
+              error={errors.patientMobile?.message ?? state?.fieldErrors?.patientMobile?.[0]}
+              {...register("patientMobile")}
+            />
+            <FormField
+              label="Age"
+              icon={<Cake className="size-4" />}
+              type="number"
+              error={errors.patientAge?.message}
+              {...register("patientAge")}
+            />
           </div>
-          <div className="space-y-2">
-            <Label htmlFor="patientGender">Gender (optional)</Label>
-            <Input id="patientGender" name="patientGender" />
-          </div>
-          <div className="space-y-2">
+          <FormField label="Gender (optional)" {...register("patientGender")} />
+          <div className="space-y-1.5">
             <Label htmlFor="notes">Notes (optional)</Label>
-            <Textarea id="notes" name="notes" />
+            <Textarea id="notes" {...register("notes")} />
           </div>
 
           {state?.error && <p className="text-sm text-destructive">{state.error}</p>}
           <Button type="submit" disabled={pending || !doctorId || !date || !startTime}>
+            {pending && <Loader2 className="size-4 animate-spin" />}
             {pending ? "Booking…" : "Book appointment"}
           </Button>
         </form>

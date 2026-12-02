@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { CalendarClock, Loader2 } from "lucide-react";
 import {
   Dialog,
   DialogContent,
@@ -10,6 +11,7 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -58,6 +60,8 @@ export function RescheduleDialog({
     if (state?.success) {
       toast.success("Appointment rescheduled");
       onOpenChange(false);
+    } else if (state?.error) {
+      toast.error(state.error);
     }
   }, [state, onOpenChange]);
 
@@ -71,14 +75,21 @@ export function RescheduleDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Reschedule appointment</DialogTitle>
+          <DialogTitle className="flex items-center gap-2">
+            <span className="flex size-7 items-center justify-center rounded-md bg-primary/10 text-primary">
+              <CalendarClock className="size-4" />
+            </span>
+            Reschedule appointment
+          </DialogTitle>
         </DialogHeader>
-        <p className="text-sm text-muted-foreground">
-          Currently: {currentDate} at {currentStartTime}
+        <p className="rounded-md bg-muted/40 px-3 py-2 text-sm text-muted-foreground">
+          Currently: <span className="font-medium text-foreground">{currentDate}</span> at{" "}
+          <span className="font-medium text-foreground">{currentStartTime}</span>
         </p>
         <form action={formAction} className="space-y-4">
           <input type="hidden" name="appointmentId" value={appointmentId} />
-          <div className="space-y-2">
+          <div className="space-y-1.5">
+            <Label>New date</Label>
             <Select value={date} onValueChange={(v) => handleDateChange(v ?? "")}>
               <SelectTrigger className="w-full">
                 <SelectValue placeholder="Select a new date" />
@@ -93,7 +104,8 @@ export function RescheduleDialog({
             </Select>
             <input type="hidden" name="date" value={date} />
           </div>
-          <div className="space-y-2">
+          <div className="space-y-1.5">
+            <Label>New time</Label>
             <Select value={startTime} onValueChange={(v) => setStartTime(v ?? "")} disabled={!date}>
               <SelectTrigger className="w-full">
                 <SelectValue placeholder="Select a new time" />
@@ -111,6 +123,7 @@ export function RescheduleDialog({
           {state?.error && <p className="text-sm text-destructive">{state.error}</p>}
           <DialogFooter>
             <Button type="submit" disabled={pending || !date || !startTime}>
+              {pending && <Loader2 className="size-4 animate-spin" />}
               {pending ? "Saving…" : "Confirm reschedule"}
             </Button>
           </DialogFooter>

@@ -1,51 +1,80 @@
 "use client";
 
 import { useActionState } from "react";
+import { useForm } from "react-hook-form";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Building2, CheckCircle2, Clock, Loader2, Mail, MapPin, Phone, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { FieldError } from "@/components/ui/field-error";
+import { FormField } from "@/components/ui/form-field";
 import { updateHospitalProfileAction, type ActionState } from "./actions";
+import { hospitalSchema, type HospitalInput } from "@/lib/validation/hospital.schema";
+import { objectToFormData } from "@/lib/utils";
 import type { Hospital } from "@/generated/prisma/client";
 
 export function HospitalProfileForm({ hospital }: { hospital: Hospital }) {
   const [state, formAction, pending] = useActionState<ActionState, FormData>(updateHospitalProfileAction, undefined);
 
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<HospitalInput>({
+    resolver: zodResolver(hospitalSchema),
+    mode: "onTouched",
+    defaultValues: {
+      name: hospital.name,
+      address: hospital.address ?? "",
+      contactPerson: hospital.contactPerson ?? "",
+      email: hospital.email ?? "",
+      phone: hospital.phone ?? "",
+      timezone: hospital.timezone,
+    },
+  });
+
+  function onValid(data: HospitalInput) {
+    formAction(objectToFormData(data));
+  }
+
   return (
-    <form action={formAction} className="space-y-4">
-      <div className="space-y-2">
-        <Label htmlFor="name">Hospital name</Label>
-        <Input id="name" name="name" defaultValue={hospital.name} required />
-        <FieldError messages={state?.fieldErrors?.name} />
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="address">Address</Label>
-        <Input id="address" name="address" defaultValue={hospital.address ?? ""} />
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="contactPerson">Contact person</Label>
-        <Input id="contactPerson" name="contactPerson" defaultValue={hospital.contactPerson ?? ""} />
-        <FieldError messages={state?.fieldErrors?.contactPerson} />
-      </div>
+    <form onSubmit={handleSubmit(onValid)} className="space-y-4">
+      <FormField
+        label="Hospital name"
+        icon={<Building2 className="size-4" />}
+        error={errors.name?.message}
+        {...register("name")}
+      />
+      <FormField label="Address" icon={<MapPin className="size-4" />} error={errors.address?.message} {...register("address")} />
+      <FormField
+        label="Contact person"
+        icon={<User className="size-4" />}
+        error={errors.contactPerson?.message}
+        {...register("contactPerson")}
+      />
       <div className="grid grid-cols-2 gap-4">
-        <div className="space-y-2">
-          <Label htmlFor="email">Email</Label>
-          <Input id="email" name="email" type="email" defaultValue={hospital.email ?? ""} />
-          <FieldError messages={state?.fieldErrors?.email} />
-        </div>
-        <div className="space-y-2">
-          <Label htmlFor="phone">Phone</Label>
-          <Input id="phone" name="phone" defaultValue={hospital.phone ?? ""} />
-          <FieldError messages={state?.fieldErrors?.phone} />
-        </div>
+        <FormField
+          label="Email"
+          icon={<Mail className="size-4" />}
+          type="email"
+          error={errors.email?.message}
+          {...register("email")}
+        />
+        <FormField label="Phone" icon={<Phone className="size-4" />} error={errors.phone?.message} {...register("phone")} />
       </div>
-      <div className="space-y-2">
-        <Label htmlFor="timezone">Timezone</Label>
-        <Input id="timezone" name="timezone" defaultValue={hospital.timezone} required />
-      </div>
+      <FormField
+        label="Timezone"
+        icon={<Clock className="size-4" />}
+        error={errors.timezone?.message}
+        {...register("timezone")}
+      />
       {state?.error && <p className="text-sm text-destructive">{state.error}</p>}
-      {state?.success && <p className="text-sm text-emerald-600">Saved.</p>}
+      {state?.success && (
+        <p className="flex items-center gap-1.5 text-sm text-emerald-600 dark:text-emerald-400">
+          <CheckCircle2 className="size-4" />
+          Saved.
+        </p>
+      )}
       <Button type="submit" disabled={pending}>
+        {pending && <Loader2 className="size-4 animate-spin" />}
         {pending ? "Saving…" : "Save changes"}
       </Button>
     </form>
