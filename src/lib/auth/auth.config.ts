@@ -8,6 +8,10 @@ import type { NextAuthConfig } from "next-auth";
 export const authConfig: NextAuthConfig = {
   pages: { signIn: "/login" },
   session: { strategy: "jwt" },
+  // We sit behind a reverse proxy (and are reached directly by IP:port before
+  // a domain/Nginx is configured), so the Host header won't always match
+  // NEXTAUTH_URL exactly; trust it rather than rejecting those requests.
+  trustHost: true,
   callbacks: {
     async jwt({ token, user }) {
       if (user) {
