@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { Plus } from "lucide-react";
+import { format, parseISO } from "date-fns";
+import { Plus, CalendarRange, MessageCircle, UserPen, Stethoscope, CalendarX2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireHospitalStaff } from "@/lib/auth/rbac";
@@ -7,6 +8,7 @@ import { listAppointmentsPaginated } from "@/lib/services/appointment.service";
 import { listDoctors } from "@/lib/services/doctor.service";
 import { AppointmentStatusBadge } from "@/components/dashboard/appointment-status-badge";
 import { Pagination } from "@/components/ui/pagination";
+import { cn } from "@/lib/utils";
 import { AppointmentRowActions } from "./appointment-row-actions";
 import { AppointmentFilters } from "./appointment-filters";
 
@@ -15,6 +17,18 @@ const PAGE_SIZE = 20;
 function todayKey() {
   return new Date().toISOString().slice(0, 10);
 }
+
+function formatDateTime(date: Date, startTime: string) {
+  // `date` only carries a date (time lives in `startTime`); format it as the
+  // UTC date-key it represents, not the server's local timezone, to match
+  // the rest of the app's date handling.
+  return `${format(parseISO(date.toISOString().slice(0, 10)), "EEE, dd MMM")} · ${startTime}`;
+}
+
+const SOURCE_META = {
+  WHATSAPP: { label: "WhatsApp", icon: MessageCircle, tone: "text-emerald-600 dark:text-emerald-400" },
+  MANUAL: { label: "Manual", icon: UserPen, tone: "text-blue-600 dark:text-blue-400" },
+} as const;
 
 export default async function AppointmentsPage({
   searchParams,
@@ -66,65 +80,102 @@ export default async function AppointmentsPage({
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Appointments</h1>
-          <p className="text-sm text-muted-foreground">
-            {total} appointment{total === 1 ? "" : "s"} matching these filters
-          </p>
+      <div className="flex items-center justify-between gap-4 rounded-xl bg-gradient-to-br from-primary/10 via-primary/5 to-transparent p-5">
+        <div className="flex items-center gap-3">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
+            <CalendarRange className="size-5" />
+          </span>
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight">Appointments</h1>
+            <p className="text-sm text-muted-foreground">
+              {total} appointment{total === 1 ? "" : "s"} matching these filters
+            </p>
+          </div>
         </div>
-        <Button render={<Link href="/dashboard/appointments/new"><Plus className="size-4" />New Appointment</Link>} />
+        <Button
+          size="lg"
+          render={
+            <Link href="/dashboard/appointments/new">
+              <Plus className="size-4" />
+              New Appointment
+            </Link>
+          }
+        />
       </div>
 
-      <AppointmentFilters doctors={doctors.map((d) => ({ id: d.id, name: d.name }))} />
+      <div className="rounded-xl border bg-card p-3">
+        <AppointmentFilters doctors={doctors.map((d) => ({ id: d.id, name: d.name }))} />
+      </div>
 
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Booking ID</TableHead>
-            <TableHead>Patient</TableHead>
-            <TableHead>Mobile</TableHead>
-            <TableHead>Doctor</TableHead>
-            <TableHead>Date</TableHead>
-            <TableHead>Time</TableHead>
-            <TableHead>Source</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead className="text-right">Actions</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {appointments.map((a) => (
-            <TableRow key={a.id}>
-              <TableCell className="font-mono text-xs text-muted-foreground">{a.bookingReference}</TableCell>
-              <TableCell className="font-medium">{a.patient.name}</TableCell>
-              <TableCell className="text-muted-foreground">{a.patient.mobileNumber}</TableCell>
-              <TableCell>{a.doctor.name}</TableCell>
-              <TableCell>{a.date.toISOString().slice(0, 10)}</TableCell>
-              <TableCell>{a.startTime}</TableCell>
-              <TableCell className="text-muted-foreground capitalize">{a.source.toLowerCase()}</TableCell>
-              <TableCell>
-                <AppointmentStatusBadge status={a.status} />
-              </TableCell>
-              <TableCell className="text-right">
-                <AppointmentRowActions
-                  appointmentId={a.id}
-                  doctorId={a.doctorId}
-                  status={a.status}
-                  currentDate={a.date.toISOString().slice(0, 10)}
-                  currentStartTime={a.startTime}
-                />
-              </TableCell>
-            </TableRow>
-          ))}
-          {appointments.length === 0 && (
+      <div className="overflow-hidden rounded-xl border">
+        <Table>
+          <TableHeader>
             <TableRow>
-              <TableCell colSpan={9} className="h-24 text-center text-muted-foreground">
-                No appointments match these filters.
-              </TableCell>
+              <TableHead>Booking</TableHead>
+              <TableHead>Patient</TableHead>
+              <TableHead>Doctor</TableHead>
+              <TableHead>Date &amp; time</TableHead>
+              <TableHead>Source</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead className="text-right">Actions</TableHead>
             </TableRow>
-          )}
-        </TableBody>
-      </Table>
+          </TableHeader>
+          <TableBody>
+            {appointments.map((a) => {
+              const source = SOURCE_META[a.source];
+              const SourceIcon = source.icon;
+              return (
+                <TableRow key={a.id}>
+                  <TableCell>
+                    <span className="rounded-md bg-muted px-2 py-1 font-mono text-xs text-muted-foreground">
+                      {a.bookingReference}
+                    </span>
+                  </TableCell>
+                  <TableCell>
+                    <p className="font-medium">{a.patient.name}</p>
+                    <p className="text-xs text-muted-foreground">{a.patient.mobileNumber}</p>
+                  </TableCell>
+                  <TableCell>
+                    <span className="flex items-center gap-1.5">
+                      <Stethoscope className="size-3.5 shrink-0 text-muted-foreground" />
+                      {a.doctor.name}
+                    </span>
+                  </TableCell>
+                  <TableCell className="whitespace-nowrap">{formatDateTime(a.date, a.startTime)}</TableCell>
+                  <TableCell>
+                    <span className={cn("flex items-center gap-1.5 text-sm", source.tone)}>
+                      <SourceIcon className="size-3.5 shrink-0" />
+                      {source.label}
+                    </span>
+                  </TableCell>
+                  <TableCell>
+                    <AppointmentStatusBadge status={a.status} />
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <AppointmentRowActions
+                      appointmentId={a.id}
+                      doctorId={a.doctorId}
+                      status={a.status}
+                      currentDate={a.date.toISOString().slice(0, 10)}
+                      currentStartTime={a.startTime}
+                    />
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+            {appointments.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={7} className="h-40 text-center">
+                  <div className="flex flex-col items-center justify-center gap-2 text-muted-foreground">
+                    <CalendarX2 className="size-8 opacity-50" />
+                    <p className="text-sm">No appointments match these filters.</p>
+                  </div>
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </div>
 
       <Pagination page={page} pageSize={PAGE_SIZE} total={total} />
     </div>
