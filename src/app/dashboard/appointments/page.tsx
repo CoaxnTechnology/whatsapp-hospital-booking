@@ -24,7 +24,7 @@ export default async function AppointmentsPage({
   const staff = await requireHospitalStaff();
   const sp = await searchParams;
 
-  const range = sp.range ?? "today";
+  const range = sp.range ?? "last7";
   let date: string | undefined;
   let dateFrom: string | undefined;
   let dateTo: string | undefined;
@@ -34,6 +34,12 @@ export default async function AppointmentsPage({
     const d = new Date();
     d.setDate(d.getDate() + 1);
     date = d.toISOString().slice(0, 10);
+  } else if (range === "last7") {
+    const end = new Date();
+    const start = new Date();
+    start.setDate(start.getDate() - 6);
+    dateFrom = start.toISOString().slice(0, 10);
+    dateTo = end.toISOString().slice(0, 10);
   } else if (range === "custom") {
     dateFrom = sp.from;
     dateTo = sp.to;

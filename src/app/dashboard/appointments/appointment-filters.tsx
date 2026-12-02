@@ -37,7 +37,7 @@ export function AppointmentFilters({ doctors }: { doctors: { id: string; name: s
   const searchParams = useSearchParams();
   const [open, setOpen] = useState(false);
 
-  const range = searchParams.get("range") ?? "today";
+  const range = searchParams.get("range") ?? "last7";
   const from = searchParams.get("from") ?? undefined;
   const to = searchParams.get("to") ?? undefined;
 
@@ -65,15 +65,12 @@ export function AppointmentFilters({ doctors }: { doctors: { id: string; name: s
 
   const quickRanges = useMemo(() => {
     const today = new Date();
-    const todayKey = toKey(today);
-    const last7 = new Date(today);
-    last7.setDate(last7.getDate() - 6);
     const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
     const monthEnd = new Date(today.getFullYear(), today.getMonth() + 1, 0);
     return [
       { label: "Today", onClick: () => setSimpleRange("today") },
       { label: "Tomorrow", onClick: () => setSimpleRange("tomorrow") },
-      { label: "Last 7 days", onClick: () => setCustomRange(toKey(last7), todayKey) },
+      { label: "Last 7 days", onClick: () => setSimpleRange("last7") },
       { label: "This month", onClick: () => setCustomRange(toKey(monthStart), toKey(monthEnd)) },
       { label: "All time", onClick: () => setSimpleRange("all") },
     ];
@@ -85,13 +82,15 @@ export function AppointmentFilters({ doctors }: { doctors: { id: string; name: s
       ? "Today"
       : range === "tomorrow"
         ? "Tomorrow"
-        : range === "all"
-          ? "All time"
-          : from && to
-            ? from === to
-              ? formatLabel(from)
-              : `${formatLabel(from)} – ${formatLabel(to)}`
-            : "Pick a date range";
+        : range === "last7"
+          ? "Last 7 days"
+          : range === "all"
+            ? "All time"
+            : from && to
+              ? from === to
+                ? formatLabel(from)
+                : `${formatLabel(from)} – ${formatLabel(to)}`
+              : "Pick a date range";
 
   const selectedRange: DateRange | undefined =
     range === "custom" && from
@@ -120,6 +119,7 @@ export function AppointmentFilters({ doctors }: { doctors: { id: string; name: s
                     "rounded-md px-3 py-1.5 text-left text-sm whitespace-nowrap transition-colors hover:bg-accent",
                     (q.label === "Today" && range === "today") ||
                       (q.label === "Tomorrow" && range === "tomorrow") ||
+                      (q.label === "Last 7 days" && range === "last7") ||
                       (q.label === "All time" && range === "all")
                       ? "bg-accent font-medium text-accent-foreground"
                       : "text-muted-foreground",
