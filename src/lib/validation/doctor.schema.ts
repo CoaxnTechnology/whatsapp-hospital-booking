@@ -1,0 +1,36 @@
+import { z } from "zod";
+
+export const doctorSchema = z.object({
+  name: z.string().min(2, "Name is required"),
+  specialization: z.string().min(2, "Specialization is required"),
+  qualification: z.string().optional(),
+  profileImageUrl: z.string().url().optional().or(z.literal("")),
+  consultationDuration: z.coerce.number().int().min(5).max(180),
+  fee: z.coerce.number().min(0).optional(),
+});
+
+export type DoctorInput = z.infer<typeof doctorSchema>;
+
+const timeRegex = /^([01]\d|2[0-3]):([0-5]\d)$/;
+
+export const scheduleEntrySchema = z
+  .object({
+    weekday: z.coerce.number().int().min(0).max(6),
+    startTime: z.string().regex(timeRegex, "Use HH:MM"),
+    endTime: z.string().regex(timeRegex, "Use HH:MM"),
+    breakStart: z.string().regex(timeRegex).optional().or(z.literal("")),
+    breakEnd: z.string().regex(timeRegex).optional().or(z.literal("")),
+  })
+  .refine((v) => v.startTime < v.endTime, {
+    message: "Start time must be before end time",
+    path: ["endTime"],
+  });
+
+export type ScheduleEntryInput = z.infer<typeof scheduleEntrySchema>;
+
+export const unavailableDateSchema = z.object({
+  unavailableDate: z.string().date(),
+  reason: z.string().optional(),
+});
+
+export type UnavailableDateInput = z.infer<typeof unavailableDateSchema>;

@@ -1,0 +1,63 @@
+export type ConversationState =
+  | "INITIAL"
+  | "MAIN_MENU"
+  | "SELECT_DOCTOR"
+  | "SELECT_DATE"
+  | "SELECT_SLOT"
+  | "COLLECT_PATIENT_NAME"
+  | "CONFIRM_BOOKING"
+  | "BOOKING_COMPLETED"
+  | "SELECT_APPOINTMENT"
+  | "RESCHEDULE_DATE"
+  | "RESCHEDULE_SLOT"
+  | "CANCEL_CONFIRMATION";
+
+export type ConversationFlow = "book" | "reschedule" | "cancel";
+
+export type ConversationData = {
+  flow?: ConversationFlow;
+  doctorId?: string;
+  doctorName?: string;
+  date?: string;
+  startTime?: string;
+  patientName?: string;
+  appointmentId?: string;
+};
+
+/** Normalized inbound message, independent of which adapter received it. */
+export type IncomingMessage = {
+  /** Provider message id — used for webhook idempotency, so it must be stable per delivery. */
+  id: string;
+  /** Patient's WhatsApp number (E.164-ish, digits only is fine). */
+  from: string;
+  /** Free text the patient typed, if any. */
+  text?: string;
+  /** The id of the list row / button the patient tapped, if any. */
+  selectedId?: string;
+};
+
+export type OutboundMessage =
+  | { type: "text"; text: string }
+  | { type: "buttons"; body: string; buttons: { id: string; title: string }[] }
+  | {
+      type: "list";
+      body: string;
+      buttonLabel: string;
+      sections: { title?: string; rows: { id: string; title: string; description?: string }[] }[];
+    };
+
+export type StateContext = {
+  hospitalId: string;
+  hospitalName: string;
+  patientMobile: string;
+  conversationData: ConversationData;
+  incoming: IncomingMessage;
+};
+
+export type StateResult = {
+  nextState: ConversationState;
+  conversationData: ConversationData;
+  outbound: OutboundMessage[];
+};
+
+export type StateHandler = (ctx: StateContext) => Promise<StateResult>;

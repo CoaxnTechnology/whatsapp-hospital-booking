@@ -2,8 +2,11 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
+  // Cache Components (PPR-style) requires every dynamic data access —
+  // auth(), cookies(), searchParams — to be wrapped in Suspense or cached.
+  // This app is a fully session-gated dashboard with no static marketing
+  // pages, so every route is legitimately dynamic; that tradeoff doesn't
+  // pay off here, so it stays off.
   turbopack: {
     rules: {
       "*.css": {

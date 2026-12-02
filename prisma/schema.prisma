@@ -1,0 +1,312 @@
+// Prisma schema for the WhatsApp Multi-Hospital Appointment Booking Platform.
+// Every tenant-scoped model carries hospitalId; see prisma/migrations for the
+// Row-Level Security policies layered on top of this application-level scoping.
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// ---------------------------------------------------------------------------
+// Enums
+// ---------------------------------------------------------------------------
+
+enum UserRole {
+  SUPER_ADMIN
+  HOSPITAL_ADMIN
+  RECEPTIONIST
+}
+
+enum UserStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum HospitalStatus {
+  ACTIVE
+  SUSPENDED
+  DEACTIVATED
+}
+
+enum SubscriptionStatus {
+  TRIAL
+  ACTIVE
+  SUSPENDED
+}
+
+enum WhatsappConnectionStatus {
+  NOT_CONNECTED
+  TEST_MODE
+  CONNECTED
+  ERROR
+}
+
+enum DoctorStatus {
+  ACTIVE
+  INACTIVE
+}
+
+enum AppointmentStatus {
+  CONFIRMED
+  ARRIVED
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum AppointmentSource {
+  WHATSAPP
+  MANUAL
+}
+
+enum MessageDirection {
+  INBOUND
+  OUTBOUND
+}
+
+enum MessageType {
+  TEXT
+  INTERACTIVE_LIST
+  INTERACTIVE_BUTTONS
+  TEMPLATE
+}
+
+enum MessageDeliveryStatus {
+  QUEUED
+  SENT
+  DELIVERED
+  READ
+  FAILED
+}
+
+// ---------------------------------------------------------------------------
+// Platform / tenants
+// ---------------------------------------------------------------------------
+
+model Hospital {
+  id                 String              @id @default(uuid())
+  name               String
+  address            String?
+  contactPerson      String?
+  email              String?
+  phone              String?
+  logoUrl            String?
+  timezone           String              @default("Asia/Kolkata")
+  status             HospitalStatus      @default(ACTIVE)
+  subscriptionStatus SubscriptionStatus  @default(TRIAL)
+  createdAt          DateTime            @default(now())
+  updatedAt          DateTime            @updatedAt
+
+  whatsappAccount    WhatsappAccount?
+  doctors            Doctor[]
+  patients           Patient[]
+  appointments       Appointment[]
+  users              User[]
+  conversations      WhatsappConversation[]
+  messages           WhatsappMessage[]
+  statusHistory      AppointmentStatusHistory[]
+
+  @@map("hospitals")
+}
+
+model User {
+  id           String     @id @default(uuid())
+  hospitalId   String?
+  hospital     Hospital?  @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  name         String
+  email        String     @unique
+  passwordHash String
+  role         UserRole
+  status       UserStatus @default(ACTIVE)
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  statusChanges AppointmentStatusHistory[] @relation("ChangedByUser")
+
+  @@index([hospitalId])
+  @@map("users")
+}
+
+// ---------------------------------------------------------------------------
+// WhatsApp integration
+// ---------------------------------------------------------------------------
+
+model WhatsappAccount {
+  id                  String                    @id @default(uuid())
+  hospitalId          String                    @unique
+  hospital            Hospital                  @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  wabaId              String?
+  phoneNumberId       String?                   @unique
+  businessId          String?
+  phoneNumber         String?
+  encryptedAccessToken String?
+  status              WhatsappConnectionStatus  @default(NOT_CONNECTED)
+  lastConnectedAt     DateTime?
+  createdAt           DateTime                  @default(now())
+  updatedAt           DateTime                  @updatedAt
+
+  @@map("whatsapp_accounts")
+}
+
+model WhatsappConversation {
+  id                String   @id @default(uuid())
+  hospitalId        String
+  hospital          Hospital @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  patientMobile     String
+  currentState      String   @default("INITIAL")
+  conversationData  Json     @default("{}")
+  lastInteractionAt DateTime @default(now())
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  messages WhatsappMessage[]
+
+  @@unique([hospitalId, patientMobile])
+  @@map("whatsapp_conversations")
+}
+
+model WhatsappMessage {
+  id             String                @id @default(uuid())
+  hospitalId     String
+  hospital       Hospital              @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  conversationId String?
+  conversation   WhatsappConversation? @relation(fields: [conversationId], references: [id], onDelete: SetNull)
+  messageId      String                @unique
+  direction      MessageDirection
+  type           MessageType
+  content        Json
+  deliveryStatus MessageDeliveryStatus @default(QUEUED)
+  createdAt      DateTime              @default(now())
+
+  @@index([hospitalId, conversationId])
+  @@map("whatsapp_messages")
+}
+
+// ---------------------------------------------------------------------------
+// Doctors & availability
+// ---------------------------------------------------------------------------
+
+model Doctor {
+  id                   String       @id @default(uuid())
+  hospitalId           String
+  hospital             Hospital     @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  name                 String
+  specialization       String
+  qualification        String?
+  profileImageUrl      String?
+  consultationDuration Int          @default(15) // minutes
+  fee                  Decimal?     @db.Decimal(10, 2)
+  status               DoctorStatus @default(ACTIVE)
+  createdAt            DateTime     @default(now())
+  updatedAt            DateTime     @updatedAt
+
+  schedules         DoctorSchedule[]
+  unavailableDates  DoctorUnavailableDate[]
+  appointments      Appointment[]
+
+  @@index([hospitalId])
+  @@map("doctors")
+}
+
+model DoctorSchedule {
+  id         String   @id @default(uuid())
+  hospitalId String
+  doctorId   String
+  doctor     Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  weekday    Int // 0 = Sunday .. 6 = Saturday
+  startTime  String // "09:00"
+  endTime    String // "17:00"
+  breakStart String?
+  breakEnd   String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([hospitalId, doctorId])
+  @@map("doctor_schedules")
+}
+
+model DoctorUnavailableDate {
+  id               String   @id @default(uuid())
+  hospitalId       String
+  doctorId         String
+  doctor           Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  unavailableDate  DateTime @db.Date
+  reason           String?
+  createdAt        DateTime @default(now())
+
+  @@unique([doctorId, unavailableDate])
+  @@index([hospitalId])
+  @@map("doctor_unavailable_dates")
+}
+
+// ---------------------------------------------------------------------------
+// Patients & appointments
+// ---------------------------------------------------------------------------
+
+model Patient {
+  id           String   @id @default(uuid())
+  hospitalId   String
+  hospital     Hospital @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  name         String
+  mobileNumber String
+  age          Int?
+  gender       String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  appointments Appointment[]
+
+  @@unique([hospitalId, mobileNumber])
+  @@map("patients")
+}
+
+model Appointment {
+  id                String            @id @default(uuid())
+  hospitalId        String
+  hospital          Hospital          @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  patientId         String
+  patient           Patient           @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  doctorId          String
+  doctor            Doctor            @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  date              DateTime          @db.Date
+  startTime         String // "11:30"
+  endTime           String // "11:45"
+  bookingReference  String            @unique
+  source            AppointmentSource @default(WHATSAPP)
+  status            AppointmentStatus @default(CONFIRMED)
+  notes             String?
+  createdAt         DateTime          @default(now())
+  updatedAt         DateTime          @updatedAt
+
+  statusHistory AppointmentStatusHistory[]
+
+  // Double-booking is actually prevented by a partial unique index added via raw SQL
+  // in migrations (doctor_id, date, start_time) WHERE status <> 'CANCELLED' — a plain
+  // Prisma @@unique can't express "unique only among non-cancelled rows", and a slot
+  // must stay re-bookable after a cancellation.
+  @@index([doctorId, date, startTime])
+  @@index([hospitalId, date])
+  @@index([hospitalId, patientId])
+  @@map("appointments")
+}
+
+model AppointmentStatusHistory {
+  id             String            @id @default(uuid())
+  hospitalId     String
+  hospital       Hospital          @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  appointmentId  String
+  appointment    Appointment       @relation(fields: [appointmentId], references: [id], onDelete: Cascade)
+  previousStatus AppointmentStatus?
+  newStatus      AppointmentStatus
+  changedById    String?
+  changedBy      User?             @relation("ChangedByUser", fields: [changedById], references: [id], onDelete: SetNull)
+  changedByLabel String? // e.g. "patient" for WhatsApp-driven transitions with no User row
+  changedAt      DateTime          @default(now())
+
+  @@index([hospitalId, appointmentId])
+  @@map("appointment_status_history")
+}

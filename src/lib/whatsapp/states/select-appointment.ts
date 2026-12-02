@@ -1,0 +1,50 @@
+import type { StateHandler } from "@/lib/whatsapp/types";
+import { getUpcomingAppointmentsForPatient } from "@/lib/services/appointment.service";
+import { getAvailableDates } from "@/lib/services/slot.service";
+import { appointmentListMessage, cancelConfirmMessage, dateListMessage, invalidInputMessage, noSlotsMessage } from "@/lib/whatsapp/messages";
+
+export const handleSelectAppointment: StateHandler = async ({ hospitalId, patientMobile, conversationData, incoming }) => {
+  const appointmentId = incoming.selectedId?.startsWith("appointment:")
+    ? incoming.selectedId.slice("appointment:".length)
+    : undefined;
+
+  const appointments = await getUpcomingAppointmentsForPatient(hospitalId, patientMobile);
+  const listOutbound = () =>
+    appointmentListMessage(
+      appointments.map((a) => ({
+        id: a.id,
+        doctorName: a.doctor.name,
+        date: a.date.toISOString().slice(0, 10),
+        startTime: a.startTime,
+      })),
+    );
+
+  const appointment = appointmentId ? appointments.find((a) => a.id === appointmentId) : undefined;
+  if (!appointment) {
+    return { nextState: "SELECT_APPOINTMENT", conversationData, outbound: [invalidInputMessage(), listOutbound()] };
+  }
+
+  if (conversationData.flow === "cancel") {
+    return {
+      nextState: "CANCEL_CONFIRMATION",
+      conversationData: { ...conversationData, appointmentId: appointment.id },
+      outbound: [cancelConfirmMessage()],
+    };
+  }
+
+  // reschedule flow
+  const dates = await getAvailableDates(hospitalId, appointment.doctorId);
+  if (dates.length === 0) {
+    return { nextState: "MAIN_MENU", conversationData: {}, outbound: [noSlotsMessage()] };
+  }
+  return {
+    nextState: "RESCHEDULE_DATE",
+    conversationData: {
+      ...conversationData,
+      appointmentId: appointment.id,
+      doctorId: appointment.doctorId,
+      doctorName: appointment.doctor.name,
+    },
+    outbound: [dateListMessage(dates)],
+  };
+};
