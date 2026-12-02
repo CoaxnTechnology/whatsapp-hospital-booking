@@ -3,7 +3,7 @@ import { bookAppointment, SlotUnavailableError } from "@/lib/services/appointmen
 import { bookingConfirmedMessage, confirmBookingMessage, welcomeMessage, invalidInputMessage } from "@/lib/whatsapp/messages";
 
 export const handleConfirmBooking: StateHandler = async ({ hospitalId, hospitalName, patientMobile, conversationData, incoming }) => {
-  const { doctorId, doctorName, date, startTime, patientName } = conversationData;
+  const { doctorId, doctorName, date, startTime, patientName, patientAge, patientGender } = conversationData;
 
   if (incoming.selectedId === "confirm:no") {
     return { nextState: "MAIN_MENU", conversationData: {}, outbound: [welcomeMessage(hospitalName)] };
@@ -16,7 +16,10 @@ export const handleConfirmBooking: StateHandler = async ({ hospitalId, hospitalN
     return {
       nextState: "CONFIRM_BOOKING",
       conversationData,
-      outbound: [invalidInputMessage(), confirmBookingMessage({ hospitalName, doctorName, date, startTime, patientName })],
+      outbound: [
+        invalidInputMessage(),
+        confirmBookingMessage({ hospitalName, doctorName, date, startTime, patientName, patientAge, patientGender }),
+      ],
     };
   }
 
@@ -32,6 +35,8 @@ export const handleConfirmBooking: StateHandler = async ({ hospitalId, hospitalN
       startTime,
       patientName,
       patientMobile,
+      patientAge,
+      patientGender,
       source: "WHATSAPP",
     });
 

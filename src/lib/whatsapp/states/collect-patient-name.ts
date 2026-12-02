@@ -1,7 +1,7 @@
 import type { StateHandler } from "@/lib/whatsapp/types";
-import { confirmBookingMessage, askPatientNameMessage } from "@/lib/whatsapp/messages";
+import { askPatientAgeMessage, askPatientNameMessage } from "@/lib/whatsapp/messages";
 
-export const handleCollectPatientName: StateHandler = async ({ hospitalName, conversationData, incoming }) => {
+export const handleCollectPatientName: StateHandler = async ({ conversationData, incoming }) => {
   const name = incoming.text?.trim();
   const { doctorId, doctorName, date, startTime } = conversationData;
 
@@ -14,8 +14,8 @@ export const handleCollectPatientName: StateHandler = async ({ hospitalName, con
   }
 
   return {
-    nextState: "CONFIRM_BOOKING",
+    nextState: "COLLECT_PATIENT_AGE",
     conversationData: { ...conversationData, patientName: name },
-    outbound: [confirmBookingMessage({ hospitalName, doctorName, date, startTime, patientName: name })],
+    outbound: [askPatientAgeMessage()],
   };
 };

@@ -5,6 +5,8 @@ export type ConversationState =
   | "SELECT_DATE"
   | "SELECT_SLOT"
   | "COLLECT_PATIENT_NAME"
+  | "COLLECT_PATIENT_AGE"
+  | "COLLECT_PATIENT_GENDER"
   | "CONFIRM_BOOKING"
   | "BOOKING_COMPLETED"
   | "SELECT_APPOINTMENT"
@@ -21,6 +23,8 @@ export type ConversationData = {
   date?: string;
   startTime?: string;
   patientName?: string;
+  patientAge?: number;
+  patientGender?: string;
   appointmentId?: string;
 };
 

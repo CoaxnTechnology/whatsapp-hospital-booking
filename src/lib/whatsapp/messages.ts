@@ -79,12 +79,36 @@ export function askPatientNameMessage(): OutboundMessage {
   return { type: "text", text: "Who is this appointment for? Please type the patient's full name." };
 }
 
+export function askPatientAgeMessage(): OutboundMessage {
+  return { type: "text", text: "What is the patient's age? (Type a number, or \"skip\" to leave this blank.)" };
+}
+
+export function askPatientGenderMessage(): OutboundMessage {
+  return {
+    type: "list",
+    body: "What is the patient's gender?",
+    buttonLabel: "Select",
+    sections: [
+      {
+        rows: [
+          { id: "gender:male", title: "Male" },
+          { id: "gender:female", title: "Female" },
+          { id: "gender:other", title: "Other" },
+          { id: "gender:skip", title: "Prefer not to say" },
+        ],
+      },
+    ],
+  };
+}
+
 export function confirmBookingMessage(params: {
   hospitalName: string;
   doctorName: string;
   date: string;
   startTime: string;
   patientName: string;
+  patientAge?: number;
+  patientGender?: string;
 }): OutboundMessage {
   return {
     type: "buttons",
@@ -94,7 +118,9 @@ export function confirmBookingMessage(params: {
       `Doctor: ${params.doctorName}\n` +
       `Date: ${format(parseISO(params.date), "dd MMMM yyyy")}\n` +
       `Time: ${params.startTime}\n` +
-      `Patient: ${params.patientName}`,
+      `Patient: ${params.patientName}` +
+      (params.patientAge ? `\nAge: ${params.patientAge}` : "") +
+      (params.patientGender ? `\nGender: ${params.patientGender}` : ""),
     buttons: [
       { id: "confirm:yes", title: "Confirm" },
       { id: "confirm:no", title: "Cancel" },
