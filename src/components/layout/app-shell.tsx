@@ -21,19 +21,35 @@ export function AppShell({
   userRole: string;
   children: React.ReactNode;
 }) {
+  const initials = userName
+    .split(" ")
+    .map((part) => part[0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+
   return (
-    <div className="flex min-h-screen">
-      <aside className="hidden w-64 shrink-0 flex-col border-r bg-muted/20 p-4 md:flex">
+    <div className="flex min-h-screen bg-muted/30">
+      <aside className="hidden w-64 shrink-0 flex-col border-r bg-sidebar p-4 text-sidebar-foreground md:flex">
         <Link href="/" className="mb-6 flex items-center gap-2 px-2 text-lg font-semibold">
-          <Building2 className="size-5" />
+          <span className="flex size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
+            <Building2 className="size-4.5" />
+          </span>
           {title}
         </Link>
         <NavLinks items={navItems} />
       </aside>
       <div className="flex min-h-screen flex-1 flex-col">
-        <header className="flex h-14 items-center justify-between border-b px-6">
-          <div className="text-sm text-muted-foreground">
-            {userName} · <span className="uppercase">{userRole.replace("_", " ")}</span>
+        <header className="flex h-14 items-center justify-between border-b bg-card px-6">
+          <div className="flex items-center gap-2.5 text-sm">
+            <span className="flex size-7 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary">
+              {initials || "?"}
+            </span>
+            <span className="font-medium">{userName}</span>
+            <span className="text-muted-foreground">·</span>
+            <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
+              {userRole.replace("_", " ")}
+            </span>
           </div>
           <SignOutButton />
         </header>

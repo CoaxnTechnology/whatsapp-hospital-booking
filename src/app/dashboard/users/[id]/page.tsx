@@ -13,7 +13,7 @@ export default async function EditHospitalUserPage({ params }: { params: Promise
 
   return (
     <div className="max-w-xl space-y-6">
-      <h1 className="text-2xl font-semibold">{user.name}</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">{user.name}</h1>
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Account details</CardTitle>

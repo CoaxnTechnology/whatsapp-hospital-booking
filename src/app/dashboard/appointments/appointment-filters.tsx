@@ -1,7 +1,14 @@
 "use client";
 
+import { useMemo, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
+import { CalendarIcon, Search } from "lucide-react";
+import type { DateRange } from "react-day-picker";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
 import {
   Select,
   SelectContent,
@@ -10,44 +17,137 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-const RANGES = [
-  { value: "today", label: "Today" },
-  { value: "tomorrow", label: "Tomorrow" },
-  { value: "all", label: "All upcoming & past" },
-];
-
 const STATUSES = ["CONFIRMED", "ARRIVED", "COMPLETED", "CANCELLED", "NO_SHOW"];
+
+function toKey(d: Date) {
+  return d.toISOString().slice(0, 10);
+}
+
+function formatLabel(d: string) {
+  return new Date(`${d}T00:00:00.000Z`).toLocaleDateString(undefined, {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
 
 export function AppointmentFilters({ doctors }: { doctors: { id: string; name: string }[] }) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const [open, setOpen] = useState(false);
 
-  function setParam(key: string, value: string | null) {
+  const range = searchParams.get("range") ?? "today";
+  const from = searchParams.get("from") ?? undefined;
+  const to = searchParams.get("to") ?? undefined;
+
+  function navigate(next: Record<string, string | undefined>) {
     const params = new URLSearchParams(searchParams.toString());
-    // "all" is a no-op placeholder for doctorId/status (their default IS "all"),
-    // but for "range" it's a real, distinct value from the default ("today"),
-    // so it must stay in the URL rather than be deleted back to the default.
-    if (value && (value !== "all" || key === "range")) params.set(key, value);
-    else params.delete(key);
+    for (const [key, value] of Object.entries(next)) {
+      if (value) params.set(key, value);
+      else params.delete(key);
+    }
     router.push(`/dashboard/appointments?${params.toString()}`);
   }
 
-  return (
-    <div className="flex flex-wrap items-center gap-3">
-      <Select defaultValue={searchParams.get("range") ?? "today"} onValueChange={(v) => setParam("range", v)}>
-        <SelectTrigger className="w-40">
-          <SelectValue />
-        </SelectTrigger>
-        <SelectContent>
-          {RANGES.map((r) => (
-            <SelectItem key={r.value} value={r.value}>
-              {r.label}
-            </SelectItem>
-          ))}
-        </SelectContent>
-      </Select>
+  function setSimpleRange(value: string) {
+    navigate({ range: value, from: undefined, to: undefined });
+    setOpen(false);
+  }
 
-      <Select defaultValue={searchParams.get("doctorId") ?? "all"} onValueChange={(v) => setParam("doctorId", v)}>
+  function setCustomRange(dateFrom: string, dateTo: string) {
+    navigate({ range: "custom", from: dateFrom, to: dateTo });
+  }
+
+  function setParam(key: string, value: string | null) {
+    navigate({ [key]: value && value !== "all" ? value : undefined });
+  }
+
+  const quickRanges = useMemo(() => {
+    const today = new Date();
+    const todayKey = toKey(today);
+    const last7 = new Date(today);
+    last7.setDate(last7.getDate() - 6);
+    const monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
+    const monthEnd = new Date(today.getFullYear(), today.getMonth() + 1, 0);
+    return [
+      { label: "Today", onClick: () => setSimpleRange("today") },
+      { label: "Tomorrow", onClick: () => setSimpleRange("tomorrow") },
+      { label: "Last 7 days", onClick: () => setCustomRange(toKey(last7), todayKey) },
+      { label: "This month", onClick: () => setCustomRange(toKey(monthStart), toKey(monthEnd)) },
+      { label: "All time", onClick: () => setSimpleRange("all") },
+    ];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const rangeLabel =
+    range === "today"
+      ? "Today"
+      : range === "tomorrow"
+        ? "Tomorrow"
+        : range === "all"
+          ? "All time"
+          : from && to
+            ? from === to
+              ? formatLabel(from)
+              : `${formatLabel(from)} – ${formatLabel(to)}`
+            : "Pick a date range";
+
+  const selectedRange: DateRange | undefined =
+    range === "custom" && from
+      ? { from: new Date(`${from}T00:00:00.000Z`), to: to ? new Date(`${to}T00:00:00.000Z`) : undefined }
+      : undefined;
+
+  return (
+    <div className="flex flex-wrap items-center gap-2.5">
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger
+          render={
+            <Button variant="outline" className="w-56 justify-start gap-2 font-normal">
+              <CalendarIcon className="size-4 text-muted-foreground" />
+              {rangeLabel}
+            </Button>
+          }
+        />
+        <PopoverContent align="start" className="w-auto p-0">
+          <div className="flex">
+            <div className="flex flex-col gap-0.5 border-r p-2">
+              {quickRanges.map((q) => (
+                <button
+                  key={q.label}
+                  onClick={q.onClick}
+                  className={cn(
+                    "rounded-md px-3 py-1.5 text-left text-sm whitespace-nowrap transition-colors hover:bg-accent",
+                    (q.label === "Today" && range === "today") ||
+                      (q.label === "Tomorrow" && range === "tomorrow") ||
+                      (q.label === "All time" && range === "all")
+                      ? "bg-accent font-medium text-accent-foreground"
+                      : "text-muted-foreground",
+                  )}
+                >
+                  {q.label}
+                </button>
+              ))}
+            </div>
+            <Calendar
+              mode="range"
+              numberOfMonths={2}
+              selected={selectedRange}
+              defaultMonth={selectedRange?.from}
+              onSelect={(value) => {
+                if (value?.from) {
+                  const dateFrom = toKey(value.from);
+                  const dateTo = toKey(value.to ?? value.from);
+                  setCustomRange(dateFrom, dateTo);
+                  if (value.to) setOpen(false);
+                }
+              }}
+            />
+          </div>
+        </PopoverContent>
+      </Popover>
+
+      <Select value={searchParams.get("doctorId") ?? "all"} onValueChange={(v) => setParam("doctorId", v)}>
         <SelectTrigger className="w-48">
           <SelectValue placeholder="All doctors" />
         </SelectTrigger>
@@ -61,7 +161,7 @@ export function AppointmentFilters({ doctors }: { doctors: { id: string; name: s
         </SelectContent>
       </Select>
 
-      <Select defaultValue={searchParams.get("status") ?? "all"} onValueChange={(v) => setParam("status", v)}>
+      <Select value={searchParams.get("status") ?? "all"} onValueChange={(v) => setParam("status", v)}>
         <SelectTrigger className="w-44">
           <SelectValue placeholder="All statuses" />
         </SelectTrigger>
@@ -75,14 +175,17 @@ export function AppointmentFilters({ doctors }: { doctors: { id: string; name: s
         </SelectContent>
       </Select>
 
-      <Input
-        placeholder="Search patient name or mobile"
-        defaultValue={searchParams.get("search") ?? ""}
-        className="w-64"
-        onKeyDown={(e) => {
-          if (e.key === "Enter") setParam("search", e.currentTarget.value);
-        }}
-      />
+      <div className="relative w-64">
+        <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+        <Input
+          placeholder="Search patient name or mobile"
+          defaultValue={searchParams.get("search") ?? ""}
+          className="pl-8"
+          onKeyDown={(e) => {
+            if (e.key === "Enter") setParam("search", e.currentTarget.value);
+          }}
+        />
+      </div>
     </div>
   );
 }

@@ -2,8 +2,9 @@
 
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { MoreHorizontal } from "lucide-react";
+import { MoreHorizontal, UserCheck, CheckCircle2, UserX, CalendarClock, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -25,11 +26,39 @@ import type { AppointmentStatus } from "@/generated/prisma/enums";
 import { updateAppointmentStatusAction, cancelAppointmentAction } from "./actions";
 import { RescheduleDialog } from "./reschedule-dialog";
 
-const STATUS_OPTIONS: { status: AppointmentStatus; label: string }[] = [
-  { status: "ARRIVED", label: "Mark Arrived" },
-  { status: "COMPLETED", label: "Mark Completed" },
-  { status: "NO_SHOW", label: "Mark No-show" },
-];
+function IconAction({
+  label,
+  onClick,
+  disabled,
+  children,
+  destructive,
+}: {
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+  children: React.ReactNode;
+  destructive?: boolean;
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="icon"
+            className={destructive ? "text-destructive hover:bg-destructive/10 hover:text-destructive" : ""}
+            disabled={disabled}
+            onClick={onClick}
+            aria-label={label}
+          >
+            {children}
+          </Button>
+        }
+      />
+      <TooltipContent>{label}</TooltipContent>
+    </Tooltip>
+  );
+}
 
 export function AppointmentRowActions({
   appointmentId,
@@ -49,42 +78,57 @@ export function AppointmentRowActions({
   const [cancelOpen, setCancelOpen] = useState(false);
   const isFinal = status === "CANCELLED" || status === "COMPLETED";
 
+  function setStatus(next: AppointmentStatus, label: string) {
+    startTransition(async () => {
+      await updateAppointmentStatusAction(appointmentId, next);
+      toast.success(label);
+    });
+  }
+
+  if (isFinal) {
+    return <span className="text-xs text-muted-foreground">—</span>;
+  }
+
   return (
     <>
-      <DropdownMenu>
-        <DropdownMenuTrigger
-          render={
-            <Button variant="ghost" size="icon" disabled={pending}>
-              <MoreHorizontal className="size-4" />
-            </Button>
-          }
-        />
-        <DropdownMenuContent align="end">
-          {!isFinal &&
-            STATUS_OPTIONS.filter((o) => o.status !== status).map((o) => (
-              <DropdownMenuItem
-                key={o.status}
-                onClick={() =>
-                  startTransition(async () => {
-                    await updateAppointmentStatusAction(appointmentId, o.status);
-                    toast.success(o.label);
-                  })
-                }
-              >
-                {o.label}
-              </DropdownMenuItem>
-            ))}
-          {!isFinal && <DropdownMenuItem onClick={() => setRescheduleOpen(true)}>Reschedule</DropdownMenuItem>}
-          {!isFinal && (
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem variant="destructive" onClick={() => setCancelOpen(true)}>
-                Cancel appointment
-              </DropdownMenuItem>
-            </>
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
+      <div className="flex items-center justify-end gap-0.5">
+        {status !== "ARRIVED" && (
+          <IconAction label="Mark arrived" disabled={pending} onClick={() => setStatus("ARRIVED", "Marked arrived")}>
+            <UserCheck className="size-4" />
+          </IconAction>
+        )}
+        <IconAction
+          label="Mark completed"
+          disabled={pending}
+          onClick={() => setStatus("COMPLETED", "Marked completed")}
+        >
+          <CheckCircle2 className="size-4" />
+        </IconAction>
+        <IconAction label="Reschedule" disabled={pending} onClick={() => setRescheduleOpen(true)}>
+          <CalendarClock className="size-4" />
+        </IconAction>
+
+        <DropdownMenu>
+          <DropdownMenuTrigger
+            render={
+              <Button variant="ghost" size="icon" disabled={pending} aria-label="More actions">
+                <MoreHorizontal className="size-4" />
+              </Button>
+            }
+          />
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onClick={() => setStatus("NO_SHOW", "Marked no-show")}>
+              <UserX className="size-4" />
+              Mark No-show
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem variant="destructive" onClick={() => setCancelOpen(true)}>
+              <XCircle className="size-4" />
+              Cancel appointment
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
 
       <RescheduleDialog
         open={rescheduleOpen}

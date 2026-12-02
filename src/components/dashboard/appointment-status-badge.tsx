@@ -1,14 +1,14 @@
-import { Badge } from "@/components/ui/badge";
 import type { AppointmentStatus } from "@/generated/prisma/enums";
+import { ToneBadge, type Tone } from "@/components/dashboard/tone-badge";
 
-const variants: Record<AppointmentStatus, "default" | "secondary" | "destructive" | "outline"> = {
-  CONFIRMED: "default",
-  ARRIVED: "secondary",
-  COMPLETED: "outline",
-  CANCELLED: "destructive",
-  NO_SHOW: "destructive",
+const tones: Record<AppointmentStatus, Tone> = {
+  CONFIRMED: "blue",
+  ARRIVED: "amber",
+  COMPLETED: "green",
+  CANCELLED: "rose",
+  NO_SHOW: "slate",
 };
 
 export function AppointmentStatusBadge({ status }: { status: AppointmentStatus }) {
-  return <Badge variant={variants[status]}>{status.replace("_", " ")}</Badge>;
+  return <ToneBadge tone={tones[status]}>{status.replace("_", " ")}</ToneBadge>;
 }

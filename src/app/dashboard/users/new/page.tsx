@@ -25,7 +25,7 @@ export default function NewHospitalUserPage() {
 
   return (
     <div className="max-w-xl space-y-6">
-      <h1 className="text-2xl font-semibold">Add Staff User</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">Add Staff User</h1>
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Account details</CardTitle>

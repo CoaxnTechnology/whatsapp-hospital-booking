@@ -14,7 +14,7 @@ export default async function DoctorDetailPage({ params }: { params: Promise<{ i
 
   return (
     <div className="max-w-2xl space-y-6">
-      <h1 className="text-2xl font-semibold">{doctor.name}</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">{doctor.name}</h1>
 
       <Card>
         <CardHeader>

@@ -1,15 +1,16 @@
 import Link from "next/link";
+import { Plus, Building2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { ToneBadge, type Tone } from "@/components/dashboard/tone-badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { listHospitals } from "@/lib/services/hospital.service";
 import { HospitalStatusActions } from "./hospital-status-actions";
 
-const statusVariant = {
-  ACTIVE: "default",
-  SUSPENDED: "secondary",
-  DEACTIVATED: "destructive",
-} as const;
+const statusTone: Record<string, Tone> = {
+  ACTIVE: "green",
+  SUSPENDED: "amber",
+  DEACTIVATED: "rose",
+};
 
 export default async function HospitalsPage() {
   const hospitals = await listHospitals();
@@ -17,8 +18,13 @@ export default async function HospitalsPage() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Hospitals</h1>
-        <Button render={<Link href="/super-admin/hospitals/new">Add Hospital</Link>} />
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Hospitals</h1>
+          <p className="text-sm text-muted-foreground">
+            {hospitals.length} hospital{hospitals.length === 1 ? "" : "s"} on the platform
+          </p>
+        </div>
+        <Button render={<Link href="/super-admin/hospitals/new"><Plus className="size-4" />Add Hospital</Link>} />
       </div>
 
       <Table>
@@ -37,20 +43,26 @@ export default async function HospitalsPage() {
           {hospitals.map((h) => (
             <TableRow key={h.id}>
               <TableCell className="font-medium">
-                <Link href={`/super-admin/hospitals/${h.id}`} className="hover:underline">
+                <Link
+                  href={`/super-admin/hospitals/${h.id}`}
+                  className="flex items-center gap-2 hover:text-primary hover:underline"
+                >
+                  <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                    <Building2 className="size-3.5" />
+                  </span>
                   {h.name}
                 </Link>
               </TableCell>
-              <TableCell>{h.email ?? h.phone ?? "—"}</TableCell>
+              <TableCell className="text-muted-foreground">{h.email ?? h.phone ?? "—"}</TableCell>
               <TableCell>{h._count.doctors}</TableCell>
               <TableCell>{h._count.appointments}</TableCell>
               <TableCell>
-                <Badge variant={h.whatsappAccount?.status === "CONNECTED" ? "default" : "secondary"}>
+                <ToneBadge tone={h.whatsappAccount?.status === "CONNECTED" ? "green" : "slate"}>
                   {h.whatsappAccount?.status ?? "NOT_CONNECTED"}
-                </Badge>
+                </ToneBadge>
               </TableCell>
               <TableCell>
-                <Badge variant={statusVariant[h.status]}>{h.status}</Badge>
+                <ToneBadge tone={statusTone[h.status]}>{h.status}</ToneBadge>
               </TableCell>
               <TableCell className="text-right">
                 <HospitalStatusActions hospitalId={h.id} currentStatus={h.status} />
@@ -59,7 +71,7 @@ export default async function HospitalsPage() {
           ))}
           {hospitals.length === 0 && (
             <TableRow>
-              <TableCell colSpan={7} className="text-center text-muted-foreground">
+              <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
                 No hospitals yet.
               </TableCell>
             </TableRow>

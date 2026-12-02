@@ -8,7 +8,7 @@ export default async function NewAppointmentPage() {
 
   return (
     <div className="max-w-xl space-y-6">
-      <h1 className="text-2xl font-semibold">New Appointment</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">New Appointment</h1>
       <ManualBookingForm doctors={doctors.map((d) => ({ id: d.id, name: d.name, specialization: d.specialization }))} />
     </div>
   );

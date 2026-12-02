@@ -1,4 +1,5 @@
 import { Badge } from "@/components/ui/badge";
+import { ToneBadge } from "@/components/dashboard/tone-badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireHospitalAdmin } from "@/lib/auth/rbac";
 import { getWhatsappAccount } from "@/lib/services/whatsapp-account.service";
@@ -11,18 +12,18 @@ export default async function WhatsappSettingsPage() {
 
   return (
     <div className="max-w-xl space-y-6">
-      <h1 className="text-2xl font-semibold">WhatsApp Connection</h1>
+      <h1 className="text-2xl font-semibold tracking-tight">WhatsApp Connection</h1>
 
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Status</CardTitle>
         </CardHeader>
         <CardContent className="space-y-2 text-sm">
-          <p>
+          <p className="flex items-center gap-2">
             Platform mode: <Badge variant="secondary">{provider === "meta" ? "Live Meta Cloud API" : "Mock / Simulator"}</Badge>
           </p>
-          <p>
-            Connection: <Badge variant={account?.status === "CONNECTED" ? "default" : "secondary"}>{account?.status ?? "NOT_CONNECTED"}</Badge>
+          <p className="flex items-center gap-2">
+            Connection: <ToneBadge tone={account?.status === "CONNECTED" ? "green" : "slate"}>{account?.status ?? "NOT_CONNECTED"}</ToneBadge>
           </p>
           {account?.phoneNumber && <p className="text-muted-foreground">Number: {account.phoneNumber}</p>}
           {provider === "mock" && (

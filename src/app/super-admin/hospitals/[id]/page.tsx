@@ -1,9 +1,15 @@
 import { notFound } from "next/navigation";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { ToneBadge, type Tone } from "@/components/dashboard/tone-badge";
 import { getHospitalById } from "@/lib/services/hospital.service";
 import { EditHospitalForm } from "./edit-hospital-form";
 import { HospitalStatusActions } from "../hospital-status-actions";
+
+const statusTone: Record<string, Tone> = {
+  ACTIVE: "green",
+  SUSPENDED: "amber",
+  DEACTIVATED: "rose",
+};
 
 export default async function HospitalDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -14,8 +20,10 @@ export default async function HospitalDetailPage({ params }: { params: Promise<{
     <div className="max-w-xl space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-semibold">{hospital.name}</h1>
-          <Badge className="mt-1">{hospital.status}</Badge>
+          <h1 className="text-2xl font-semibold tracking-tight">{hospital.name}</h1>
+          <ToneBadge tone={statusTone[hospital.status]} className="mt-1.5">
+            {hospital.status}
+          </ToneBadge>
         </div>
         <HospitalStatusActions hospitalId={hospital.id} currentStatus={hospital.status} />
       </div>
@@ -34,8 +42,11 @@ export default async function HospitalDetailPage({ params }: { params: Promise<{
           <CardTitle className="text-base">WhatsApp connection</CardTitle>
         </CardHeader>
         <CardContent className="space-y-1 text-sm">
-          <p>
-            Status: <Badge variant="secondary">{hospital.whatsappAccount?.status ?? "NOT_CONNECTED"}</Badge>
+          <p className="flex items-center gap-2">
+            Status:{" "}
+            <ToneBadge tone={hospital.whatsappAccount?.status === "CONNECTED" ? "green" : "slate"}>
+              {hospital.whatsappAccount?.status ?? "NOT_CONNECTED"}
+            </ToneBadge>
           </p>
           <p className="text-muted-foreground">
             {hospital.whatsappAccount?.phoneNumber

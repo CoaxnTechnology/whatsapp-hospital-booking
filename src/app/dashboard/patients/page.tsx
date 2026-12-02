@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Search } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { requireHospitalStaff } from "@/lib/auth/rbac";
@@ -15,10 +16,16 @@ export default async function PatientsPage({
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-semibold">Patients</h1>
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight">Patients</h1>
+        <p className="text-sm text-muted-foreground">
+          {patients.length} patient{patients.length === 1 ? "" : "s"} on record
+        </p>
+      </div>
 
-      <form className="max-w-sm">
-        <Input name="search" placeholder="Search by name or mobile" defaultValue={search ?? ""} />
+      <form className="relative max-w-sm">
+        <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+        <Input name="search" placeholder="Search by name or mobile" defaultValue={search ?? ""} className="pl-8" />
       </form>
 
       <Table>
@@ -34,11 +41,11 @@ export default async function PatientsPage({
           {patients.map((p) => (
             <TableRow key={p.id}>
               <TableCell className="font-medium">
-                <Link href={`/dashboard/patients/${p.id}`} className="hover:underline">
+                <Link href={`/dashboard/patients/${p.id}`} className="hover:text-primary hover:underline">
                   {p.name}
                 </Link>
               </TableCell>
-              <TableCell>{p.mobileNumber}</TableCell>
+              <TableCell className="text-muted-foreground">{p.mobileNumber}</TableCell>
               <TableCell>
                 {p.age ?? "—"} {p.gender ?? ""}
               </TableCell>
@@ -47,7 +54,7 @@ export default async function PatientsPage({
           ))}
           {patients.length === 0 && (
             <TableRow>
-              <TableCell colSpan={4} className="text-center text-muted-foreground">
+              <TableCell colSpan={4} className="h-24 text-center text-muted-foreground">
                 No patients found.
               </TableCell>
             </TableRow>

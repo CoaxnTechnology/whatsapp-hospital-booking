@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireHospitalStaff } from "@/lib/auth/rbac";
@@ -51,8 +52,13 @@ export default async function AppointmentsPage({
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Appointments</h1>
-        <Button render={<Link href="/dashboard/appointments/new">New Appointment</Link>} />
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Appointments</h1>
+          <p className="text-sm text-muted-foreground">
+            {appointments.length} appointment{appointments.length === 1 ? "" : "s"} matching these filters
+          </p>
+        </div>
+        <Button render={<Link href="/dashboard/appointments/new"><Plus className="size-4" />New Appointment</Link>} />
       </div>
 
       <AppointmentFilters doctors={doctors.map((d) => ({ id: d.id, name: d.name }))} />
@@ -74,13 +80,13 @@ export default async function AppointmentsPage({
         <TableBody>
           {appointments.map((a) => (
             <TableRow key={a.id}>
-              <TableCell className="font-mono text-xs">{a.bookingReference}</TableCell>
-              <TableCell>{a.patient.name}</TableCell>
-              <TableCell>{a.patient.mobileNumber}</TableCell>
+              <TableCell className="font-mono text-xs text-muted-foreground">{a.bookingReference}</TableCell>
+              <TableCell className="font-medium">{a.patient.name}</TableCell>
+              <TableCell className="text-muted-foreground">{a.patient.mobileNumber}</TableCell>
               <TableCell>{a.doctor.name}</TableCell>
               <TableCell>{a.date.toISOString().slice(0, 10)}</TableCell>
               <TableCell>{a.startTime}</TableCell>
-              <TableCell>{a.source}</TableCell>
+              <TableCell className="text-muted-foreground capitalize">{a.source.toLowerCase()}</TableCell>
               <TableCell>
                 <AppointmentStatusBadge status={a.status} />
               </TableCell>
@@ -97,7 +103,7 @@ export default async function AppointmentsPage({
           ))}
           {appointments.length === 0 && (
             <TableRow>
-              <TableCell colSpan={9} className="text-center text-muted-foreground">
+              <TableCell colSpan={9} className="h-24 text-center text-muted-foreground">
                 No appointments match these filters.
               </TableCell>
             </TableRow>
