@@ -19,9 +19,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { format, parseISO } from "date-fns";
 import { createManualBookingAction, type ActionState } from "@/app/dashboard/appointments/actions";
 import { manualBookingSchema, type ManualBookingInput } from "@/lib/validation/appointment.schema";
 import { objectToFormData } from "@/lib/utils";
+
+function formatDate(d: string) {
+  return format(parseISO(d), "EEE, dd MMM yyyy");
+}
 
 type Doctor = { id: string; name: string; specialization: string };
 
@@ -99,7 +104,14 @@ export function ManualBookingForm({ doctors }: { doctors: Doctor[] }) {
             <Label>Doctor</Label>
             <Select value={doctorId} onValueChange={(v) => handleDoctorChange(v ?? "")}>
               <SelectTrigger className="w-full" aria-invalid={!!errors.doctorId}>
-                <SelectValue placeholder="Select a doctor" />
+                {/* Base UI's SelectValue only echoes the raw value unless told how
+                    to resolve a label — look it up from `doctors` ourselves. */}
+                <SelectValue placeholder="Select a doctor">
+                  {(value: string) => {
+                    const d = doctors.find((doc) => doc.id === value);
+                    return d ? `${d.name} · ${d.specialization}` : "Select a doctor";
+                  }}
+                </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 {doctors.map((d) => (
@@ -117,12 +129,14 @@ export function ManualBookingForm({ doctors }: { doctors: Doctor[] }) {
               <Label>Date</Label>
               <Select value={date} onValueChange={(v) => handleDateChange(v ?? "")} disabled={!doctorId}>
                 <SelectTrigger className="w-full" aria-invalid={!!errors.date}>
-                  <SelectValue placeholder={doctorId ? "Select a date" : "Pick a doctor first"} />
+                  <SelectValue placeholder={doctorId ? "Select a date" : "Pick a doctor first"}>
+                    {(value: string) => (value ? formatDate(value) : "Select a date")}
+                  </SelectValue>
                 </SelectTrigger>
                 <SelectContent>
                   {dates.map((d) => (
                     <SelectItem key={d} value={d}>
-                      {d}
+                      {formatDate(d)}
                     </SelectItem>
                   ))}
                 </SelectContent>

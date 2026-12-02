@@ -2,7 +2,12 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { toast } from "sonner";
+import { format, parseISO } from "date-fns";
 import { CalendarClock, Loader2 } from "lucide-react";
+
+function formatDate(d: string) {
+  return format(parseISO(d), "EEE, dd MMM yyyy");
+}
 import {
   Dialog,
   DialogContent,
@@ -92,12 +97,14 @@ export function RescheduleDialog({
             <Label>New date</Label>
             <Select value={date} onValueChange={(v) => handleDateChange(v ?? "")}>
               <SelectTrigger className="w-full">
-                <SelectValue placeholder="Select a new date" />
+                <SelectValue placeholder="Select a new date">
+                  {(value: string) => (value ? formatDate(value) : "Select a new date")}
+                </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 {dates.map((d) => (
                   <SelectItem key={d} value={d}>
-                    {d}
+                    {formatDate(d)}
                   </SelectItem>
                 ))}
               </SelectContent>
