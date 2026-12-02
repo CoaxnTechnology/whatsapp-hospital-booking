@@ -4,7 +4,7 @@ import { useActionState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Building2, Clock, Loader2, Mail, MapPin, Phone, User } from "lucide-react";
+import { Building2, Clock, Info, Loader2, Mail, MapPin, Phone, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { PasswordField } from "@/components/ui/password-field";
@@ -36,8 +36,9 @@ export default function NewHospitalPage() {
   }
 
   return (
-    <div className="max-w-xl space-y-6">
+    <div className="space-y-6">
       <h1 className="text-2xl font-semibold tracking-tight">Add Hospital</h1>
+      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Hospital details</CardTitle>
@@ -114,6 +115,31 @@ export default function NewHospitalPage() {
           </form>
         </CardContent>
       </Card>
+
+      <Card className="bg-gradient-to-br from-primary/5 to-transparent">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Info className="size-4 text-primary" />
+            What gets created
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3 text-sm text-muted-foreground">
+          <p>This form creates two things at once:</p>
+          <ul className="space-y-2">
+            <li className="flex items-start gap-2">
+              <Building2 className="mt-0.5 size-4 shrink-0 text-primary" />
+              The hospital itself, starting on the <span className="font-medium text-foreground">Trial</span>{" "}
+              subscription and <span className="font-medium text-foreground">Active</span> status.
+            </li>
+            <li className="flex items-start gap-2">
+              <User className="mt-0.5 size-4 shrink-0 text-primary" />
+              Its first <span className="font-medium text-foreground">Hospital Admin</span> login, who can
+              then add doctors and staff users themselves.
+            </li>
+          </ul>
+        </CardContent>
+      </Card>
+      </div>
     </div>
   );
 }

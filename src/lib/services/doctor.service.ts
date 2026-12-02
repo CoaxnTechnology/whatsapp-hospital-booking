@@ -43,7 +43,11 @@ export async function getDoctorById(hospitalId: string, doctorId: string) {
   return withTenant(hospitalId, (tx) =>
     tx.doctor.findFirst({
       where: { id: doctorId, hospitalId },
-      include: { schedules: true, unavailableDates: { orderBy: { unavailableDate: "asc" } } },
+      include: {
+        schedules: true,
+        unavailableDates: { orderBy: { unavailableDate: "asc" } },
+        _count: { select: { appointments: true } },
+      },
     }),
   );
 }

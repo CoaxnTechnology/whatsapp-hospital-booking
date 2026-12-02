@@ -2,9 +2,9 @@
 
 import { useActionState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { useForm, Controller } from "react-hook-form";
+import { useForm, Controller, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2, Mail, ShieldCheck, User } from "lucide-react";
+import { Check, Loader2, Mail, ShieldCheck, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { FormField } from "@/components/ui/form-field";
@@ -36,6 +36,8 @@ export default function NewHospitalUserPage() {
     defaultValues: { role: "RECEPTIONIST" },
   });
 
+  const selectedRole = useWatch({ control, name: "role" }) ?? "RECEPTIONIST";
+
   useEffect(() => {
     if (state?.success) router.push("/dashboard/users");
   }, [state, router]);
@@ -44,9 +46,25 @@ export default function NewHospitalUserPage() {
     formAction(objectToFormData(data));
   }
 
+  const permissions =
+    selectedRole === "HOSPITAL_ADMIN"
+      ? [
+          "Everything a Receptionist can do",
+          "Manage doctors, schedules & unavailable dates",
+          "Edit hospital profile & WhatsApp connection",
+          "Create and manage staff user accounts",
+        ]
+      : [
+          "View and manage appointments",
+          "Book, reschedule & cancel appointments",
+          "Mark Arrived / Completed / No-show",
+          "No access to doctors, settings, or staff users",
+        ];
+
   return (
-    <div className="max-w-xl space-y-6">
+    <div className="space-y-6">
       <h1 className="text-2xl font-semibold tracking-tight">Add Staff User</h1>
+      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Account details</CardTitle>
@@ -94,6 +112,26 @@ export default function NewHospitalUserPage() {
           </form>
         </CardContent>
       </Card>
+
+      <Card className="bg-gradient-to-br from-primary/5 to-transparent">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <ShieldCheck className="size-4 text-primary" />
+            {selectedRole === "HOSPITAL_ADMIN" ? "Hospital Admin" : "Receptionist"} can do
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <ul className="space-y-2.5 text-sm text-muted-foreground">
+            {permissions.map((p) => (
+              <li key={p} className="flex items-start gap-2">
+                <Check className="mt-0.5 size-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                {p}
+              </li>
+            ))}
+          </ul>
+        </CardContent>
+      </Card>
+      </div>
     </div>
   );
 }

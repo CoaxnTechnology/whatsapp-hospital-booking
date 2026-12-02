@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { z } from "zod";
-import { Clock, IndianRupee, Loader2, Stethoscope, User } from "lucide-react";
+import { CalendarClock, Clock, IndianRupee, Lightbulb, Loader2, Stethoscope, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -36,8 +36,9 @@ export default function NewDoctorPage() {
   }
 
   return (
-    <div className="max-w-xl space-y-6">
+    <div className="space-y-6">
       <h1 className="text-2xl font-semibold tracking-tight">Add Doctor</h1>
+      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Doctor details</CardTitle>
@@ -91,9 +92,27 @@ export default function NewDoctorPage() {
           </form>
         </CardContent>
       </Card>
-      <p className="text-sm text-muted-foreground">
-        You can set up this doctor&apos;s weekly schedule after creating them.
-      </p>
+
+      <Card className="bg-gradient-to-br from-primary/5 to-transparent">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Lightbulb className="size-4 text-primary" />
+            What happens next
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3 text-sm text-muted-foreground">
+          <p className="flex items-start gap-2">
+            <CalendarClock className="mt-0.5 size-4 shrink-0 text-primary" />
+            You can set up this doctor&apos;s weekly schedule and mark unavailable dates right after
+            creating them.
+          </p>
+          <p>
+            New doctors are <span className="font-medium text-foreground">Active</span> by default and
+            immediately bookable by patients once a schedule is added.
+          </p>
+        </CardContent>
+      </Card>
+      </div>
     </div>
   );
 }

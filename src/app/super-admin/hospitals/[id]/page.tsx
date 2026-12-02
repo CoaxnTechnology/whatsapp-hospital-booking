@@ -1,4 +1,5 @@
 import { notFound } from "next/navigation";
+import { CalendarDays, MessageCircle, ShieldCheck } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ToneBadge, type Tone } from "@/components/dashboard/tone-badge";
 import { getHospitalById } from "@/lib/services/hospital.service";
@@ -11,13 +12,21 @@ const statusTone: Record<string, Tone> = {
   DEACTIVATED: "rose",
 };
 
+const subscriptionTone: Record<string, Tone> = {
+  TRIAL: "blue",
+  ACTIVE: "green",
+  SUSPENDED: "rose",
+};
+
 export default async function HospitalDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const hospital = await getHospitalById(id);
   if (!hospital) notFound();
 
+  const connected = hospital.whatsappAccount?.status === "CONNECTED";
+
   return (
-    <div className="max-w-xl space-y-6">
+    <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">{hospital.name}</h1>
@@ -28,33 +37,70 @@ export default async function HospitalDetailPage({ params }: { params: Promise<{
         <HospitalStatusActions hospitalId={hospital.id} currentStatus={hospital.status} />
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Hospital profile</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <EditHospitalForm hospital={hospital} />
-        </CardContent>
-      </Card>
+      <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Hospital profile</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <EditHospitalForm hospital={hospital} />
+          </CardContent>
+        </Card>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">WhatsApp connection</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-1 text-sm">
-          <p className="flex items-center gap-2">
-            Status:{" "}
-            <ToneBadge tone={hospital.whatsappAccount?.status === "CONNECTED" ? "green" : "slate"}>
-              {hospital.whatsappAccount?.status ?? "NOT_CONNECTED"}
-            </ToneBadge>
-          </p>
-          <p className="text-muted-foreground">
-            {hospital.whatsappAccount?.phoneNumber
-              ? `Number: ${hospital.whatsappAccount.phoneNumber}`
-              : "This hospital hasn't connected a WhatsApp number yet. For now, test the booking flow via the WhatsApp Simulator."}
-          </p>
-        </CardContent>
-      </Card>
+        <div className="space-y-4">
+          <Card className="bg-gradient-to-br from-primary/5 to-transparent">
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <ShieldCheck className="size-4 text-primary" />
+                Account overview
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4 text-sm">
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Status</span>
+                <ToneBadge tone={statusTone[hospital.status] ?? "slate"}>{hospital.status}</ToneBadge>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Subscription</span>
+                <ToneBadge tone={subscriptionTone[hospital.subscriptionStatus] ?? "slate"}>
+                  {hospital.subscriptionStatus}
+                </ToneBadge>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-2 text-muted-foreground">
+                  <CalendarDays className="size-4" />
+                  Created
+                </span>
+                <span className="font-medium">
+                  {new Date(hospital.createdAt).toLocaleDateString(undefined, { month: "short", year: "numeric" })}
+                </span>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2 text-base">
+                <MessageCircle className="size-4 text-primary" />
+                WhatsApp connection
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3 text-sm">
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Status</span>
+                <ToneBadge tone={connected ? "green" : "slate"}>
+                  {hospital.whatsappAccount?.status ?? "NOT_CONNECTED"}
+                </ToneBadge>
+              </div>
+              <p className="text-muted-foreground">
+                {hospital.whatsappAccount?.phoneNumber
+                  ? `Number: ${hospital.whatsappAccount.phoneNumber}`
+                  : "This hospital hasn't connected a WhatsApp number yet. For now, test the booking flow via the WhatsApp Simulator."}
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
     </div>
   );
 }
