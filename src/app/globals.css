@@ -55,7 +55,7 @@
   --card-foreground: oklch(0.18 0.015 258);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.18 0.015 258);
-  --primary: oklch(0.52 0.17 258);
+  --primary: oklch(0.5 0.19 258);
   --primary-foreground: oklch(0.985 0 0);
   --secondary: oklch(0.96 0.012 258);
   --secondary-foreground: oklch(0.3 0.03 258);
@@ -66,21 +66,24 @@
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.91 0.012 258);
   --input: oklch(0.91 0.012 258);
-  --ring: oklch(0.62 0.1 258);
+  --ring: oklch(0.58 0.14 258);
   --chart-1: oklch(0.6 0.17 258);
   --chart-2: oklch(0.7 0.16 190);
   --chart-3: oklch(0.72 0.17 145);
   --chart-4: oklch(0.75 0.16 70);
   --chart-5: oklch(0.65 0.22 25);
   --radius: 0.65rem;
-  --sidebar: oklch(0.985 0.005 258);
-  --sidebar-foreground: oklch(0.18 0.015 258);
-  --sidebar-primary: oklch(0.52 0.17 258);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.94 0.025 258);
-  --sidebar-accent-foreground: oklch(0.3 0.05 258);
-  --sidebar-border: oklch(0.91 0.012 258);
-  --sidebar-ring: oklch(0.62 0.1 258);
+  /* Deep navy/indigo sidebar — deliberately a distinct branded surface rather
+     than a near-white tint of the page background, so it reads as a real
+     product shell instead of blending into the content area. */
+  --sidebar: oklch(0.22 0.05 258);
+  --sidebar-foreground: oklch(0.96 0.01 258);
+  --sidebar-primary: oklch(0.64 0.19 258);
+  --sidebar-primary-foreground: oklch(0.99 0 0);
+  --sidebar-accent: oklch(0.28 0.045 258);
+  --sidebar-accent-foreground: oklch(0.95 0.01 258);
+  --sidebar-border: oklch(1 0 0 / 10%);
+  --sidebar-ring: oklch(0.64 0.19 258);
 }
 
 .dark {
@@ -90,7 +93,7 @@
   --card-foreground: oklch(0.96 0.005 258);
   --popover: oklch(0.22 0.018 258);
   --popover-foreground: oklch(0.96 0.005 258);
-  --primary: oklch(0.72 0.14 258);
+  --primary: oklch(0.68 0.16 258);
   --primary-foreground: oklch(0.145 0.02 258);
   --secondary: oklch(0.28 0.02 258);
   --secondary-foreground: oklch(0.96 0.005 258);
@@ -101,20 +104,22 @@
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: oklch(0.6 0.1 258);
+  --ring: oklch(0.62 0.13 258);
   --chart-1: oklch(0.65 0.17 258);
   --chart-2: oklch(0.7 0.16 190);
   --chart-3: oklch(0.72 0.17 145);
   --chart-4: oklch(0.75 0.16 70);
   --chart-5: oklch(0.65 0.22 25);
-  --sidebar: oklch(0.2 0.02 258);
-  --sidebar-foreground: oklch(0.96 0.005 258);
-  --sidebar-primary: oklch(0.72 0.14 258);
-  --sidebar-primary-foreground: oklch(0.145 0.02 258);
-  --sidebar-accent: oklch(0.28 0.025 258);
-  --sidebar-accent-foreground: oklch(0.96 0.005 258);
+  /* Same deep navy sidebar as light mode — a branded shell that stays
+     consistent across themes instead of just inheriting the page bg. */
+  --sidebar: oklch(0.18 0.045 258);
+  --sidebar-foreground: oklch(0.96 0.01 258);
+  --sidebar-primary: oklch(0.68 0.17 258);
+  --sidebar-primary-foreground: oklch(0.99 0 0);
+  --sidebar-accent: oklch(0.26 0.04 258);
+  --sidebar-accent-foreground: oklch(0.95 0.01 258);
   --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: oklch(0.6 0.1 258);
+  --sidebar-ring: oklch(0.68 0.17 258);
 }
 
 @layer base {
