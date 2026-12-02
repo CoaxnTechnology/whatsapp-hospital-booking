@@ -89,7 +89,7 @@ export default async function DashboardOverviewPage() {
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Appointments — last 14 days</CardTitle>
+            <CardTitle className="text-base">Appointments — next 14 days</CardTitle>
           </CardHeader>
           <CardContent>
             <TrendChart data={trendChartData} />
