@@ -149,7 +149,12 @@ export function AppointmentFilters({ doctors }: { doctors: { id: string; name: s
 
       <Select value={searchParams.get("doctorId") ?? "all"} onValueChange={(v) => setParam("doctorId", v)}>
         <SelectTrigger className="w-48">
-          <SelectValue placeholder="All doctors" />
+          {/* Base UI's SelectValue only shows the raw `value` unless told how to
+              resolve a label (it doesn't look up SelectItem children on a fresh,
+              not-yet-opened page load) — resolve it ourselves from `doctors`. */}
+          <SelectValue placeholder="All doctors">
+            {(value: string) => (value === "all" ? "All doctors" : (doctors.find((d) => d.id === value)?.name ?? "All doctors"))}
+          </SelectValue>
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="all">All doctors</SelectItem>
@@ -163,7 +168,9 @@ export function AppointmentFilters({ doctors }: { doctors: { id: string; name: s
 
       <Select value={searchParams.get("status") ?? "all"} onValueChange={(v) => setParam("status", v)}>
         <SelectTrigger className="w-44">
-          <SelectValue placeholder="All statuses" />
+          <SelectValue placeholder="All statuses">
+            {(value: string) => (value === "all" ? "All statuses" : value.replace("_", " "))}
+          </SelectValue>
         </SelectTrigger>
         <SelectContent>
           <SelectItem value="all">All statuses</SelectItem>
