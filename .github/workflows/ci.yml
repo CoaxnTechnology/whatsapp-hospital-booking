@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [dev]
+  pull_request:
+    branches: [main, dev]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - run: npm run lint
+
+      - run: npx prisma generate
+
+      - name: Build
+        run: npm run build
+        env:
+          # Dummy values so the build (no live services needed) doesn't fail
+          # on missing env vars; nothing here is a real credential.
+          DATABASE_URL: "postgresql://ci:ci@localhost:5432/ci"
+          RUNTIME_DATABASE_URL: "postgresql://ci:ci@localhost:5432/ci"
+          REDIS_URL: "redis://localhost:6379"
+          NEXTAUTH_SECRET: "ci-placeholder-secret-not-used-at-runtime"
+          NEXTAUTH_URL: "http://localhost:3000"
+          ENCRYPTION_KEY: "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="
+          WHATSAPP_PROVIDER: "mock"
+          WHATSAPP_WEBHOOK_VERIFY_TOKEN: "ci-placeholder"
+          WHATSAPP_APP_SECRET: "ci-placeholder"
