@@ -4,11 +4,20 @@ import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { ToneBadge } from "@/components/dashboard/tone-badge";
 import { requireHospitalAdmin } from "@/lib/auth/rbac";
-import { listDoctors } from "@/lib/services/doctor.service";
+import { listDoctorsPaginated } from "@/lib/services/doctor.service";
+import { Pagination } from "@/components/ui/pagination";
 
-export default async function DoctorsPage() {
+const PAGE_SIZE = 20;
+
+export default async function DoctorsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
   const admin = await requireHospitalAdmin();
-  const doctors = await listDoctors(admin.hospitalId);
+  const { page: pageParam } = await searchParams;
+  const page = Math.max(1, Number(pageParam) || 1);
+  const { items: doctors, total } = await listDoctorsPaginated(admin.hospitalId, { page, pageSize: PAGE_SIZE });
 
   return (
     <div className="space-y-6">
@@ -16,7 +25,7 @@ export default async function DoctorsPage() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Doctors</h1>
           <p className="text-sm text-muted-foreground">
-            {doctors.length} doctor{doctors.length === 1 ? "" : "s"} on staff
+            {total} doctor{total === 1 ? "" : "s"} on staff
           </p>
         </div>
         <Button render={<Link href="/dashboard/doctors/new"><Plus className="size-4" />Add Doctor</Link>} />
@@ -65,6 +74,8 @@ export default async function DoctorsPage() {
           )}
         </TableBody>
       </Table>
+
+      <Pagination page={page} pageSize={PAGE_SIZE} total={total} />
     </div>
   );
 }

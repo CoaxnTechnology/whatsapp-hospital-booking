@@ -3,7 +3,8 @@ import { Plus, Building2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ToneBadge, type Tone } from "@/components/dashboard/tone-badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { listHospitals } from "@/lib/services/hospital.service";
+import { listHospitalsPaginated } from "@/lib/services/hospital.service";
+import { Pagination } from "@/components/ui/pagination";
 import { HospitalStatusActions } from "./hospital-status-actions";
 
 const statusTone: Record<string, Tone> = {
@@ -12,8 +13,16 @@ const statusTone: Record<string, Tone> = {
   DEACTIVATED: "rose",
 };
 
-export default async function HospitalsPage() {
-  const hospitals = await listHospitals();
+const PAGE_SIZE = 20;
+
+export default async function HospitalsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
+  const { page: pageParam } = await searchParams;
+  const page = Math.max(1, Number(pageParam) || 1);
+  const { items: hospitals, total } = await listHospitalsPaginated({ page, pageSize: PAGE_SIZE });
 
   return (
     <div className="space-y-6">
@@ -21,7 +30,7 @@ export default async function HospitalsPage() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Hospitals</h1>
           <p className="text-sm text-muted-foreground">
-            {hospitals.length} hospital{hospitals.length === 1 ? "" : "s"} on the platform
+            {total} hospital{total === 1 ? "" : "s"} on the platform
           </p>
         </div>
         <Button render={<Link href="/super-admin/hospitals/new"><Plus className="size-4" />Add Hospital</Link>} />
@@ -78,6 +87,8 @@ export default async function HospitalsPage() {
           )}
         </TableBody>
       </Table>
+
+      <Pagination page={page} pageSize={PAGE_SIZE} total={total} />
     </div>
   );
 }

@@ -101,6 +101,76 @@ export async function getPlatformMetrics() {
   };
 }
 
+export async function listHospitalsPaginated(options: { page?: number; pageSize?: number } = {}) {
+  const page = Math.max(1, options.page ?? 1);
+  const pageSize = options.pageSize ?? 20;
+
+  const [items, total] = await Promise.all([
+    prisma.hospital.findMany({
+      orderBy: { createdAt: "desc" },
+      include: { whatsappAccount: true, _count: { select: { doctors: true, appointments: true } } },
+      skip: (page - 1) * pageSize,
+      take: pageSize,
+    }),
+    prisma.hospital.count(),
+  ]);
+  return { items, total, page, pageSize };
+}
+
+/** Platform-wide daily appointment counts for the last `days` days, for a trend chart. */
+export async function getPlatformAppointmentTrend(days = 14) {
+  const today = new Date(new Date().toISOString().slice(0, 10) + "T00:00:00.000Z");
+  const start = new Date(today);
+  start.setUTCDate(start.getUTCDate() - (days - 1));
+
+  const rows = await withSuperAdminBypass((tx) =>
+    tx.appointment.findMany({
+      where: { date: { gte: start, lte: today } },
+      select: { date: true },
+    }),
+  );
+
+  const counts = new Map<string, number>();
+  for (const row of rows) {
+    const key = row.date.toISOString().slice(0, 10);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+
+  const series: { date: string; count: number }[] = [];
+  for (let i = 0; i < days; i++) {
+    const d = new Date(start);
+    d.setUTCDate(d.getUTCDate() + i);
+    const key = d.toISOString().slice(0, 10);
+    series.push({ date: key, count: counts.get(key) ?? 0 });
+  }
+  return series;
+}
+
+/** Top hospitals by total appointment volume, for a platform leaderboard chart. */
+export async function getTopHospitalsByAppointments(limit = 5) {
+  const grouped = await withSuperAdminBypass((tx) =>
+    tx.appointment.groupBy({
+      by: ["hospitalId"],
+      _count: { _all: true },
+      orderBy: { _count: { hospitalId: "desc" } },
+      take: limit,
+    }),
+  );
+  if (grouped.length === 0) return [];
+
+  const hospitals = await prisma.hospital.findMany({
+    where: { id: { in: grouped.map((g) => g.hospitalId) } },
+    select: { id: true, name: true },
+  });
+  const nameById = new Map(hospitals.map((h) => [h.id, h.name]));
+
+  return grouped.map((g) => ({
+    hospitalId: g.hospitalId,
+    name: nameById.get(g.hospitalId) ?? "Unknown",
+    count: g._count._all,
+  }));
+}
+
 export async function listWhatsappConnections() {
   const hospitals = await prisma.hospital.findMany({
     select: {

@@ -256,32 +256,91 @@ type AppointmentFilters = {
   search?: string; // patient name or mobile
 };
 
+function buildAppointmentWhere(hospitalId: string, filters: AppointmentFilters): Prisma.AppointmentWhereInput {
+  const where: Prisma.AppointmentWhereInput = { hospitalId };
+  if (filters.date) where.date = new Date(`${filters.date}T00:00:00.000Z`);
+  if (filters.dateFrom || filters.dateTo) {
+    where.date = {
+      ...(filters.dateFrom ? { gte: new Date(`${filters.dateFrom}T00:00:00.000Z`) } : {}),
+      ...(filters.dateTo ? { lte: new Date(`${filters.dateTo}T00:00:00.000Z`) } : {}),
+    };
+  }
+  if (filters.doctorId) where.doctorId = filters.doctorId;
+  if (filters.status) where.status = filters.status;
+  if (filters.search) {
+    where.patient = {
+      OR: [
+        { name: { contains: filters.search, mode: "insensitive" } },
+        { mobileNumber: { contains: filters.search } },
+      ],
+    };
+  }
+  return where;
+}
+
 export async function listAppointments(hospitalId: string, filters: AppointmentFilters = {}) {
   return withTenant(hospitalId, (tx) => {
-    const where: Prisma.AppointmentWhereInput = { hospitalId };
-    if (filters.date) where.date = new Date(`${filters.date}T00:00:00.000Z`);
-    if (filters.dateFrom || filters.dateTo) {
-      where.date = {
-        ...(filters.dateFrom ? { gte: new Date(`${filters.dateFrom}T00:00:00.000Z`) } : {}),
-        ...(filters.dateTo ? { lte: new Date(`${filters.dateTo}T00:00:00.000Z`) } : {}),
-      };
-    }
-    if (filters.doctorId) where.doctorId = filters.doctorId;
-    if (filters.status) where.status = filters.status;
-    if (filters.search) {
-      where.patient = {
-        OR: [
-          { name: { contains: filters.search, mode: "insensitive" } },
-          { mobileNumber: { contains: filters.search } },
-        ],
-      };
-    }
-
+    const where = buildAppointmentWhere(hospitalId, filters);
     return tx.appointment.findMany({
       where,
       orderBy: [{ date: "asc" }, { startTime: "asc" }],
       include: { doctor: true, patient: true },
     });
+  });
+}
+
+const DEFAULT_PAGE_SIZE = 20;
+
+export async function listAppointmentsPaginated(
+  hospitalId: string,
+  filters: AppointmentFilters = {},
+  pagination: { page?: number; pageSize?: number } = {},
+) {
+  const page = Math.max(1, pagination.page ?? 1);
+  const pageSize = pagination.pageSize ?? DEFAULT_PAGE_SIZE;
+
+  return withTenant(hospitalId, async (tx) => {
+    const where = buildAppointmentWhere(hospitalId, filters);
+    const [items, total] = await Promise.all([
+      tx.appointment.findMany({
+        where,
+        orderBy: [{ date: "asc" }, { startTime: "asc" }],
+        include: { doctor: true, patient: true },
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+      tx.appointment.count({ where }),
+    ]);
+    return { items, total, page, pageSize };
+  });
+}
+
+/** Daily appointment counts for the last `days` days (inclusive of today), for a trend chart. */
+export async function getAppointmentTrend(hospitalId: string, days = 14) {
+  const today = new Date(new Date().toISOString().slice(0, 10) + "T00:00:00.000Z");
+  const start = new Date(today);
+  start.setUTCDate(start.getUTCDate() - (days - 1));
+
+  return withTenant(hospitalId, async (tx) => {
+    const rows = await tx.appointment.findMany({
+      where: { hospitalId, date: { gte: start, lte: today } },
+      select: { date: true },
+    });
+
+    const counts = new Map<string, number>();
+    for (const row of rows) {
+      const key = row.date.toISOString().slice(0, 10);
+      counts.set(key, (counts.get(key) ?? 0) + 1);
+    }
+
+    const series: { date: string; count: number }[] = [];
+    for (let i = 0; i < days; i++) {
+      const d = new Date(start);
+      d.setUTCDate(d.getUTCDate() + i);
+      const key = d.toISOString().slice(0, 10);
+      series.push({ date: key, count: counts.get(key) ?? 0 });
+    }
+    return series;
   });
 }
 

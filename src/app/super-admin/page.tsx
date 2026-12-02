@@ -1,3 +1,4 @@
+import { format, parseISO } from "date-fns";
 import {
   Building2,
   ShieldCheck,
@@ -7,11 +8,24 @@ import {
   Users,
   Sparkles,
 } from "lucide-react";
-import { getPlatformMetrics } from "@/lib/services/hospital.service";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  getPlatformMetrics,
+  getPlatformAppointmentTrend,
+  getTopHospitalsByAppointments,
+} from "@/lib/services/hospital.service";
 import { StatCard } from "@/components/dashboard/stat-card";
+import { TrendChart, RankedBarChart } from "@/components/dashboard/charts";
 
 export default async function SuperAdminOverviewPage() {
-  const metrics = await getPlatformMetrics();
+  const [metrics, trend, topHospitals] = await Promise.all([
+    getPlatformMetrics(),
+    getPlatformAppointmentTrend(14),
+    getTopHospitalsByAppointments(5),
+  ]);
+
+  const trendChartData = trend.map((t) => ({ label: format(parseISO(t.date), "d MMM"), count: t.count }));
+  const topHospitalsData = topHospitals.map((h) => ({ name: h.name, count: h.count }));
 
   const cards = [
     { label: "Total hospitals", value: metrics.totalHospitals, icon: <Building2 className="size-5" />, tone: "primary" as const },
@@ -33,6 +47,29 @@ export default async function SuperAdminOverviewPage() {
         {cards.map((c, i) => (
           <StatCard key={c.label} label={c.label} value={c.value} icon={c.icon} tone={c.tone} index={i} />
         ))}
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Platform appointments — last 14 days</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <TrendChart data={trendChartData} />
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Top hospitals by appointment volume</CardTitle>
+          </CardHeader>
+          <CardContent>
+            {topHospitalsData.length > 0 ? (
+              <RankedBarChart data={topHospitalsData} />
+            ) : (
+              <p className="py-10 text-center text-sm text-muted-foreground">No appointment data yet.</p>
+            )}
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

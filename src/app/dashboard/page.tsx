@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { format, parseISO } from "date-fns";
 import {
   CalendarClock,
   CheckCircle2,
@@ -12,13 +13,15 @@ import {
   Users,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireHospitalStaff } from "@/lib/auth/rbac";
-import { getDashboardSummary, listAppointments } from "@/lib/services/appointment.service";
+import { getDashboardSummary, listAppointments, getAppointmentTrend } from "@/lib/services/appointment.service";
 import { listActiveDoctors } from "@/lib/services/doctor.service";
 import { listPatients } from "@/lib/services/patient.service";
 import { AppointmentStatusBadge } from "@/components/dashboard/appointment-status-badge";
 import { StatCard } from "@/components/dashboard/stat-card";
+import { TrendChart, StatusBreakdownChart } from "@/components/dashboard/charts";
 
 function todayKey() {
   return new Date().toISOString().slice(0, 10);
@@ -35,13 +38,23 @@ export default async function DashboardOverviewPage() {
   const today = todayKey();
   const weekEnd = addDaysKey(today, 6);
 
-  const [summary, todaysAppointments, thisWeek, activeDoctors, patients] = await Promise.all([
+  const [summary, todaysAppointments, thisWeek, activeDoctors, patients, trend] = await Promise.all([
     getDashboardSummary(staff.hospitalId, today),
     listAppointments(staff.hospitalId, { date: today }),
     listAppointments(staff.hospitalId, { dateFrom: today, dateTo: weekEnd }),
     listActiveDoctors(staff.hospitalId),
     listPatients(staff.hospitalId),
+    getAppointmentTrend(staff.hospitalId, 14),
   ]);
+
+  const trendChartData = trend.map((t) => ({ label: format(parseISO(t.date), "d MMM"), count: t.count }));
+  const statusChartData = [
+    { status: "Confirmed", count: summary.confirmed },
+    { status: "Arrived", count: summary.arrived },
+    { status: "Completed", count: summary.completed },
+    { status: "Cancelled", count: summary.cancelled },
+    { status: "No-show", count: summary.noShow },
+  ];
 
   const cards = [
     { label: "Total today", value: summary.total, icon: <ListChecks className="size-4.5" />, tone: "primary" as const },
@@ -71,6 +84,25 @@ export default async function DashboardOverviewPage() {
         {cards.map((c, i) => (
           <StatCard key={c.label} label={c.label} value={c.value} icon={c.icon} tone={c.tone} index={i} />
         ))}
+      </div>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Appointments — last 14 days</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <TrendChart data={trendChartData} />
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">Today&apos;s status breakdown</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <StatusBreakdownChart data={statusChartData} />
+          </CardContent>
+        </Card>
       </div>
 
       <Table>

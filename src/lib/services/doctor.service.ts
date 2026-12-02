@@ -11,6 +11,28 @@ export async function listDoctors(hospitalId: string) {
   );
 }
 
+export async function listDoctorsPaginated(
+  hospitalId: string,
+  options: { page?: number; pageSize?: number } = {},
+) {
+  const page = Math.max(1, options.page ?? 1);
+  const pageSize = options.pageSize ?? 20;
+
+  return withTenant(hospitalId, async (tx) => {
+    const [items, total] = await Promise.all([
+      tx.doctor.findMany({
+        where: { hospitalId },
+        orderBy: { name: "asc" },
+        include: { schedules: true, _count: { select: { appointments: true } } },
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+      tx.doctor.count({ where: { hospitalId } }),
+    ]);
+    return { items, total, page, pageSize };
+  });
+}
+
 export async function listActiveDoctors(hospitalId: string) {
   return withTenant(hospitalId, (tx) =>
     tx.doctor.findMany({ where: { hospitalId, status: "ACTIVE" }, orderBy: { name: "asc" } }),

@@ -39,6 +39,37 @@ export async function listPatients(hospitalId: string, search?: string) {
   );
 }
 
+export async function listPatientsPaginated(
+  hospitalId: string,
+  options: { page?: number; pageSize?: number; search?: string } = {},
+) {
+  const page = Math.max(1, options.page ?? 1);
+  const pageSize = options.pageSize ?? 20;
+  const where: Prisma.PatientWhereInput = options.search
+    ? {
+        hospitalId,
+        OR: [
+          { name: { contains: options.search, mode: "insensitive" } },
+          { mobileNumber: { contains: options.search } },
+        ],
+      }
+    : { hospitalId };
+
+  return withTenant(hospitalId, async (tx) => {
+    const [items, total] = await Promise.all([
+      tx.patient.findMany({
+        where,
+        orderBy: { createdAt: "desc" },
+        include: { _count: { select: { appointments: true } } },
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+      tx.patient.count({ where }),
+    ]);
+    return { items, total, page, pageSize };
+  });
+}
+
 export async function getPatientWithAppointments(hospitalId: string, patientId: string) {
   return withTenant(hospitalId, (tx) =>
     tx.patient.findFirst({

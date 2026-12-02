@@ -8,6 +8,27 @@ export async function listHospitalUsers(hospitalId: string) {
   );
 }
 
+export async function listHospitalUsersPaginated(
+  hospitalId: string,
+  options: { page?: number; pageSize?: number } = {},
+) {
+  const page = Math.max(1, options.page ?? 1);
+  const pageSize = options.pageSize ?? 20;
+
+  return withTenant(hospitalId, async (tx) => {
+    const [items, total] = await Promise.all([
+      tx.user.findMany({
+        where: { hospitalId },
+        orderBy: { createdAt: "asc" },
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      }),
+      tx.user.count({ where: { hospitalId } }),
+    ]);
+    return { items, total, page, pageSize };
+  });
+}
+
 export async function createHospitalUser(hospitalId: string, input: HospitalUserInput) {
   if (!input.password) throw new Error("Password is required for a new user");
   const passwordHash = await bcrypt.hash(input.password, 10);

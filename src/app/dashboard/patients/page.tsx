@@ -3,23 +3,31 @@ import { Search } from "lucide-react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Input } from "@/components/ui/input";
 import { requireHospitalStaff } from "@/lib/auth/rbac";
-import { listPatients } from "@/lib/services/patient.service";
+import { listPatientsPaginated } from "@/lib/services/patient.service";
+import { Pagination } from "@/components/ui/pagination";
+
+const PAGE_SIZE = 20;
 
 export default async function PatientsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ search?: string }>;
+  searchParams: Promise<{ search?: string; page?: string }>;
 }) {
   const staff = await requireHospitalStaff();
-  const { search } = await searchParams;
-  const patients = await listPatients(staff.hospitalId, search);
+  const { search, page: pageParam } = await searchParams;
+  const page = Math.max(1, Number(pageParam) || 1);
+  const { items: patients, total } = await listPatientsPaginated(staff.hospitalId, {
+    search,
+    page,
+    pageSize: PAGE_SIZE,
+  });
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Patients</h1>
         <p className="text-sm text-muted-foreground">
-          {patients.length} patient{patients.length === 1 ? "" : "s"} on record
+          {total} patient{total === 1 ? "" : "s"} on record
         </p>
       </div>
 
@@ -61,6 +69,8 @@ export default async function PatientsPage({
           )}
         </TableBody>
       </Table>
+
+      <Pagination page={page} pageSize={PAGE_SIZE} total={total} />
     </div>
   );
 }

@@ -5,12 +5,21 @@ import { Badge } from "@/components/ui/badge";
 import { ToneBadge } from "@/components/dashboard/tone-badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireHospitalAdmin } from "@/lib/auth/rbac";
-import { listHospitalUsers } from "@/lib/services/user.service";
+import { listHospitalUsersPaginated } from "@/lib/services/user.service";
+import { Pagination } from "@/components/ui/pagination";
 import { UserStatusToggle } from "./user-status-toggle";
 
-export default async function HospitalUsersPage() {
+const PAGE_SIZE = 20;
+
+export default async function HospitalUsersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
   const admin = await requireHospitalAdmin();
-  const users = await listHospitalUsers(admin.hospitalId);
+  const { page: pageParam } = await searchParams;
+  const page = Math.max(1, Number(pageParam) || 1);
+  const { items: users, total } = await listHospitalUsersPaginated(admin.hospitalId, { page, pageSize: PAGE_SIZE });
 
   return (
     <div className="space-y-6">
@@ -18,7 +27,7 @@ export default async function HospitalUsersPage() {
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Staff Users</h1>
           <p className="text-sm text-muted-foreground">
-            {users.length} user{users.length === 1 ? "" : "s"} with dashboard access
+            {total} user{total === 1 ? "" : "s"} with dashboard access
           </p>
         </div>
         <Button render={<Link href="/dashboard/users/new"><Plus className="size-4" />Add User</Link>} />
@@ -56,6 +65,8 @@ export default async function HospitalUsersPage() {
           ))}
         </TableBody>
       </Table>
+
+      <Pagination page={page} pageSize={PAGE_SIZE} total={total} />
     </div>
   );
 }

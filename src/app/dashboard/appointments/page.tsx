@@ -3,11 +3,14 @@ import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { requireHospitalStaff } from "@/lib/auth/rbac";
-import { listAppointments } from "@/lib/services/appointment.service";
+import { listAppointmentsPaginated } from "@/lib/services/appointment.service";
 import { listDoctors } from "@/lib/services/doctor.service";
 import { AppointmentStatusBadge } from "@/components/dashboard/appointment-status-badge";
+import { Pagination } from "@/components/ui/pagination";
 import { AppointmentRowActions } from "./appointment-row-actions";
 import { AppointmentFilters } from "./appointment-filters";
+
+const PAGE_SIZE = 20;
 
 function todayKey() {
   return new Date().toISOString().slice(0, 10);
@@ -37,15 +40,21 @@ export default async function AppointmentsPage({
   }
   // range === "all" leaves date/dateFrom/dateTo all undefined
 
-  const [appointments, doctors] = await Promise.all([
-    listAppointments(staff.hospitalId, {
-      date,
-      dateFrom,
-      dateTo,
-      doctorId: sp.doctorId || undefined,
-      status: (sp.status as never) || undefined,
-      search: sp.search || undefined,
-    }),
+  const page = Math.max(1, Number(sp.page) || 1);
+
+  const [{ items: appointments, total }, doctors] = await Promise.all([
+    listAppointmentsPaginated(
+      staff.hospitalId,
+      {
+        date,
+        dateFrom,
+        dateTo,
+        doctorId: sp.doctorId || undefined,
+        status: (sp.status as never) || undefined,
+        search: sp.search || undefined,
+      },
+      { page, pageSize: PAGE_SIZE },
+    ),
     listDoctors(staff.hospitalId),
   ]);
 
@@ -55,7 +64,7 @@ export default async function AppointmentsPage({
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Appointments</h1>
           <p className="text-sm text-muted-foreground">
-            {appointments.length} appointment{appointments.length === 1 ? "" : "s"} matching these filters
+            {total} appointment{total === 1 ? "" : "s"} matching these filters
           </p>
         </div>
         <Button render={<Link href="/dashboard/appointments/new"><Plus className="size-4" />New Appointment</Link>} />
@@ -110,6 +119,8 @@ export default async function AppointmentsPage({
           )}
         </TableBody>
       </Table>
+
+      <Pagination page={page} pageSize={PAGE_SIZE} total={total} />
     </div>
   );
 }
