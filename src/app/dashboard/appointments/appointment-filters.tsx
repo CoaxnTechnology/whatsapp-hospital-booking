@@ -24,7 +24,10 @@ export function AppointmentFilters({ doctors }: { doctors: { id: string; name: s
 
   function setParam(key: string, value: string | null) {
     const params = new URLSearchParams(searchParams.toString());
-    if (value && value !== "all") params.set(key, value);
+    // "all" is a no-op placeholder for doctorId/status (their default IS "all"),
+    // but for "range" it's a real, distinct value from the default ("today"),
+    // so it must stay in the URL rather than be deleted back to the default.
+    if (value && (value !== "all" || key === "range")) params.set(key, value);
     else params.delete(key);
     router.push(`/dashboard/appointments?${params.toString()}`);
   }
