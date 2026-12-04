@@ -6,7 +6,7 @@ import { findOrCreatePatient, findPatientByMobile } from "@/lib/services/patient
 import { carveSlots } from "@/lib/services/slot.service";
 import { zonedTimeToUtc } from "@/lib/timezone";
 import { scheduleAppointmentReminders, cancelAppointmentReminders } from "@/lib/queue/queues";
-import { notifyAppointmentCompleted, notifyAppointmentRescheduled } from "@/lib/whatsapp/notify";
+import { notifyAppointmentCompleted, notifyAppointmentRescheduled, notifyAppointmentCancelled } from "@/lib/whatsapp/notify";
 
 function slotStartDateTime(date: Date, startTime: string, timezone: string): Date {
   return zonedTimeToUtc(date.toISOString().slice(0, 10), startTime, timezone);
@@ -233,7 +233,12 @@ export async function updateAppointmentStatus(
   appointmentId: string,
   newStatus: AppointmentStatus,
   actor: { userId?: string; label?: string },
+  options: { notifyPatient?: boolean } = {},
 ) {
+  // Defaults to true for dashboard-initiated cancellations (no chat reply of
+  // their own to carry the news). The WhatsApp-flow cancel passes false,
+  // since it already sends the cancelled message itself.
+  const notifyPatient = options.notifyPatient ?? true;
   const updated = await withTenant(hospitalId, async (tx) => {
     const appointment = await tx.appointment.findFirst({ where: { id: appointmentId, hospitalId } });
     if (!appointment) throw new Error("Appointment not found");
@@ -261,7 +266,10 @@ export async function updateAppointmentStatus(
       },
     });
 
-    const hospital = newStatus === "COMPLETED" ? await tx.hospital.findUniqueOrThrow({ where: { id: hospitalId } }) : null;
+    const hospital =
+      newStatus === "COMPLETED" || newStatus === "CANCELLED"
+        ? await tx.hospital.findUniqueOrThrow({ where: { id: hospitalId } })
+        : null;
 
     return { updated, hospitalName: hospital?.name };
   });
@@ -270,9 +278,9 @@ export async function updateAppointmentStatus(
     await cancelAppointmentReminders(appointmentId);
   }
 
+  // WhatsApp delivery is best-effort — a failure here shouldn't fail the
+  // status-update action itself (it already succeeded in the DB above).
   if (newStatus === "COMPLETED" && updated.hospitalName) {
-    // WhatsApp delivery is best-effort — a failure here shouldn't fail the
-    // status-update action itself (it already succeeded in the DB above).
     notifyAppointmentCompleted({
       hospitalId,
       hospitalName: updated.hospitalName,
@@ -283,6 +291,13 @@ export async function updateAppointmentStatus(
     }).catch((error) => console.error("Failed to send appointment-completed WhatsApp notification:", error));
   }
 
+  if (newStatus === "CANCELLED" && notifyPatient && updated.hospitalName) {
+    notifyAppointmentCancelled({
+      hospitalId,
+      patientMobile: updated.updated.patient.mobileNumber,
+    }).catch((error) => console.error("Failed to send appointment-cancelled WhatsApp notification:", error));
+  }
+
   return updated.updated;
 }
 
@@ -290,8 +305,9 @@ export async function cancelAppointment(
   hospitalId: string,
   appointmentId: string,
   actor: { userId?: string; label?: string },
+  options: { notifyPatient?: boolean } = {},
 ) {
-  return updateAppointmentStatus(hospitalId, appointmentId, "CANCELLED", actor);
+  return updateAppointmentStatus(hospitalId, appointmentId, "CANCELLED", actor, options);
 }
 
 type AppointmentFilters = {

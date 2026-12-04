@@ -35,7 +35,9 @@ export const handleCancelConfirmation: StateHandler = async ({
     };
   }
 
-  await cancelAppointment(hospitalId, appointmentId, { label: "patient" });
+  // notifyPatient: false — this reply already carries the cancelled
+  // message below; sending the ad-hoc notification too would double it.
+  await cancelAppointment(hospitalId, appointmentId, { label: "patient" }, { notifyPatient: false });
   // Auto-continue the chat straight back into the main menu.
   return {
     nextState: "MAIN_MENU",

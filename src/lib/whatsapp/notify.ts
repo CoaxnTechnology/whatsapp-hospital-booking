@@ -3,7 +3,7 @@ import { withTenant } from "@/lib/db/tenant";
 import { getWhatsappAdapter } from "@/lib/whatsapp/get-adapter";
 import { messageRetryQueue } from "@/lib/queue/queues";
 import { getMessageTemplates } from "@/lib/services/message-template.service";
-import { appointmentCompletedMessage, rescheduledMessage } from "@/lib/whatsapp/messages";
+import { appointmentCompletedMessage, rescheduledMessage, cancelledMessage } from "@/lib/whatsapp/messages";
 import type { OutboundMessage } from "@/lib/whatsapp/types";
 
 /**
@@ -86,5 +86,13 @@ export async function notifyAppointmentRescheduled(params: {
     patientName: params.patientName,
     bookingReference: params.bookingReference,
   });
+  await sendAdHocNotification(params.hospitalId, params.patientMobile, message);
+}
+
+/** For dashboard-initiated cancellations only — the WhatsApp-flow cancel
+ *  already sends this exact message as part of its own conversation reply. */
+export async function notifyAppointmentCancelled(params: { hospitalId: string; patientMobile: string }) {
+  const templates = await getMessageTemplates(params.hospitalId);
+  const message = cancelledMessage(templates.CANCELLED);
   await sendAdHocNotification(params.hospitalId, params.patientMobile, message);
 }
