@@ -44,6 +44,8 @@ export const handleSelectAppointment: StateHandler = async ({ hospitalId, patien
       appointmentId: appointment.id,
       doctorId: appointment.doctorId,
       doctorName: appointment.doctor.name,
+      originalDate: appointment.date.toISOString().slice(0, 10),
+      originalStartTime: appointment.startTime,
     },
     outbound: [dateListMessage(dates)],
   };

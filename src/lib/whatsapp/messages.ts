@@ -184,11 +184,21 @@ export function cancelledMessage(): OutboundMessage {
   return { type: "text", text: "Your appointment has been cancelled. Type \"menu\" if you'd like to book a new one." };
 }
 
-export function rescheduledMessage(params: { date: string; startTime: string }): OutboundMessage {
-  return {
-    type: "text",
-    text: `Your appointment has been rescheduled to ${format(parseISO(params.date), "dd MMMM yyyy")} at ${params.startTime}.`,
-  };
+export function rescheduledMessage(params: {
+  fromDate?: string;
+  fromStartTime?: string;
+  date: string;
+  startTime: string;
+}): OutboundMessage {
+  const to = `${format(parseISO(params.date), "dd MMMM yyyy")} at ${params.startTime}`;
+  if (params.fromDate && params.fromStartTime) {
+    const from = `${format(parseISO(params.fromDate), "dd MMMM yyyy")} at ${params.fromStartTime}`;
+    return {
+      type: "text",
+      text: `Your appointment has been rescheduled.\nFrom: ${from}\nTo: ${to}`,
+    };
+  }
+  return { type: "text", text: `Your appointment has been rescheduled to ${to}.` };
 }
 
 export function invalidInputMessage(): OutboundMessage {

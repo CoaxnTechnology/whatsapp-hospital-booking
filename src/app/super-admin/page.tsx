@@ -52,7 +52,7 @@ export default async function SuperAdminOverviewPage() {
       <div className="grid gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>
-            <CardTitle className="text-base">Platform appointments — next 14 days</CardTitle>
+            <CardTitle className="text-base">Platform appointments — last 14 days</CardTitle>
           </CardHeader>
           <CardContent>
             <TrendChart data={trendChartData} />

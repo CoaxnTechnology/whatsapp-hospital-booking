@@ -17,5 +17,6 @@ export const handleCancelConfirmation: StateHandler = async ({ hospitalId, hospi
   }
 
   await cancelAppointment(hospitalId, appointmentId, { label: "patient" });
-  return { nextState: "MAIN_MENU", conversationData: {}, outbound: [cancelledMessage()] };
+  // Auto-continue the chat straight back into the main menu.
+  return { nextState: "MAIN_MENU", conversationData: {}, outbound: [cancelledMessage(), welcomeMessage(hospitalName)] };
 };

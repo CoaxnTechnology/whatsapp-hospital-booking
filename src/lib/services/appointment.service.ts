@@ -319,15 +319,15 @@ export async function listAppointmentsPaginated(
 }
 
 /** Daily appointment counts for the last `days` days (inclusive of today), for a trend chart. */
-/** Upcoming appointment volume: today through `days - 1` days ahead (not past). */
+/** Appointment volume for the last `days` days (today inclusive, looking back). */
 export async function getAppointmentTrend(hospitalId: string, days = 14) {
   const today = new Date(new Date().toISOString().slice(0, 10) + "T00:00:00.000Z");
-  const end = new Date(today);
-  end.setUTCDate(end.getUTCDate() + (days - 1));
+  const start = new Date(today);
+  start.setUTCDate(start.getUTCDate() - (days - 1));
 
   return withTenant(hospitalId, async (tx) => {
     const rows = await tx.appointment.findMany({
-      where: { hospitalId, date: { gte: today, lte: end }, status: { not: "CANCELLED" } },
+      where: { hospitalId, date: { gte: start, lte: today }, status: { not: "CANCELLED" } },
       select: { date: true },
     });
 
@@ -339,7 +339,7 @@ export async function getAppointmentTrend(hospitalId: string, days = 14) {
 
     const series: { date: string; count: number }[] = [];
     for (let i = 0; i < days; i++) {
-      const d = new Date(today);
+      const d = new Date(start);
       d.setUTCDate(d.getUTCDate() + i);
       const key = d.toISOString().slice(0, 10);
       series.push({ date: key, count: counts.get(key) ?? 0 });

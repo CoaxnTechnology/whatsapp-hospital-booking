@@ -5,7 +5,7 @@ import { slotListMessage, invalidInputMessage, rescheduledMessage, welcomeMessag
 
 export const handleRescheduleSlot: StateHandler = async ({ hospitalId, hospitalName, conversationData, incoming }) => {
   const startTime = incoming.selectedId?.startsWith("slot:") ? incoming.selectedId.slice("slot:".length) : undefined;
-  const { doctorId, date, appointmentId } = conversationData;
+  const { doctorId, date, appointmentId, originalDate, originalStartTime } = conversationData;
 
   if (!doctorId || !date || !appointmentId) {
     return { nextState: "MAIN_MENU", conversationData: {}, outbound: [invalidInputMessage(), welcomeMessage(hospitalName)] };
@@ -21,7 +21,9 @@ export const handleRescheduleSlot: StateHandler = async ({ hospitalId, hospitalN
     return {
       nextState: "MAIN_MENU",
       conversationData: {},
-      outbound: [rescheduledMessage({ date, startTime })],
+      // Auto-continue the chat straight back into the main menu, rather than
+      // leaving the patient to type "menu" themselves to do anything else.
+      outbound: [rescheduledMessage({ fromDate: originalDate, fromStartTime: originalStartTime, date, startTime }), welcomeMessage(hospitalName)],
     };
   } catch (error) {
     if (error instanceof SlotUnavailableError) {

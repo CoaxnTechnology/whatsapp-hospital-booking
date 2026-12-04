@@ -26,6 +26,10 @@ export type ConversationData = {
   patientAge?: number;
   patientGender?: string;
   appointmentId?: string;
+  /** The appointment's date/time before a reschedule, captured when the
+   *  reschedule flow starts, so the final confirmation can show "from -> to". */
+  originalDate?: string;
+  originalStartTime?: string;
 };
 
 /** Normalized inbound message, independent of which adapter received it. */

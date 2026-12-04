@@ -118,15 +118,15 @@ export async function listHospitalsPaginated(options: { page?: number; pageSize?
 }
 
 /** Platform-wide daily appointment counts for the last `days` days, for a trend chart. */
-/** Upcoming platform-wide appointment volume: today through `days - 1` days ahead. */
+/** Platform-wide appointment volume for the last `days` days (today inclusive, looking back). */
 export async function getPlatformAppointmentTrend(days = 14) {
   const today = new Date(new Date().toISOString().slice(0, 10) + "T00:00:00.000Z");
-  const end = new Date(today);
-  end.setUTCDate(end.getUTCDate() + (days - 1));
+  const start = new Date(today);
+  start.setUTCDate(start.getUTCDate() - (days - 1));
 
   const rows = await withSuperAdminBypass((tx) =>
     tx.appointment.findMany({
-      where: { date: { gte: today, lte: end }, status: { not: "CANCELLED" } },
+      where: { date: { gte: start, lte: today }, status: { not: "CANCELLED" } },
       select: { date: true },
     }),
   );
@@ -139,7 +139,7 @@ export async function getPlatformAppointmentTrend(days = 14) {
 
   const series: { date: string; count: number }[] = [];
   for (let i = 0; i < days; i++) {
-    const d = new Date(today);
+    const d = new Date(start);
     d.setUTCDate(d.getUTCDate() + i);
     const key = d.toISOString().slice(0, 10);
     series.push({ date: key, count: counts.get(key) ?? 0 });
