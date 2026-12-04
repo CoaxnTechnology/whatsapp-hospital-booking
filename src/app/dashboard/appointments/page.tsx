@@ -3,6 +3,7 @@ import { format, parseISO } from "date-fns";
 import { Plus, CalendarRange, MessageCircle, UserPen, Stethoscope, CalendarX2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { requireHospitalStaff } from "@/lib/auth/rbac";
 import { listAppointmentsPaginated } from "@/lib/services/appointment.service";
 import { listDoctors } from "@/lib/services/doctor.service";
@@ -135,8 +136,30 @@ export default async function AppointmentsPage({
                     </span>
                   </TableCell>
                   <TableCell>
-                    <p className="font-medium">{a.patient.name}</p>
-                    <p className="text-xs text-muted-foreground">{a.patient.mobileNumber}</p>
+                    <div className="flex items-center gap-2">
+                      <div>
+                        <Link href={`/dashboard/patients/${a.patientId}`} className="font-medium hover:underline">
+                          {a.patient.name}
+                        </Link>
+                        <p className="text-xs text-muted-foreground">{a.patient.mobileNumber}</p>
+                      </div>
+                      <Tooltip>
+                        <TooltipTrigger
+                          render={
+                            <a
+                              href={`https://wa.me/${a.patient.mobileNumber.replace(/\D/g, "")}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label="Message on WhatsApp"
+                              className="flex size-7 shrink-0 items-center justify-center rounded-md text-emerald-600 transition-colors hover:bg-emerald-500/10 dark:text-emerald-400"
+                            >
+                              <MessageCircle className="size-4" />
+                            </a>
+                          }
+                        />
+                        <TooltipContent>Message on WhatsApp</TooltipContent>
+                      </Tooltip>
+                    </div>
                   </TableCell>
                   <TableCell>
                     <span className="flex items-center gap-1.5">
