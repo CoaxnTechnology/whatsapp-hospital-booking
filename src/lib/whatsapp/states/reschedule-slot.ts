@@ -32,7 +32,9 @@ export const handleRescheduleSlot: StateHandler = async ({
   }
 
   try {
-    await rescheduleAppointment(hospitalId, appointmentId, date, startTime);
+    // notifyPatient: false — this reply already carries the "from -> to"
+    // message below; sending the ad-hoc notification too would double it.
+    await rescheduleAppointment(hospitalId, appointmentId, date, startTime, { notifyPatient: false });
     return {
       nextState: "MAIN_MENU",
       conversationData: {},

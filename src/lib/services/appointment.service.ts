@@ -6,7 +6,7 @@ import { findOrCreatePatient, findPatientByMobile } from "@/lib/services/patient
 import { carveSlots } from "@/lib/services/slot.service";
 import { zonedTimeToUtc } from "@/lib/timezone";
 import { scheduleAppointmentReminders, cancelAppointmentReminders } from "@/lib/queue/queues";
-import { notifyAppointmentCompleted } from "@/lib/whatsapp/notify";
+import { notifyAppointmentCompleted, notifyAppointmentRescheduled } from "@/lib/whatsapp/notify";
 
 function slotStartDateTime(date: Date, startTime: string, timezone: string): Date {
   return zonedTimeToUtc(date.toISOString().slice(0, 10), startTime, timezone);
@@ -142,13 +142,23 @@ export async function rescheduleAppointment(
   appointmentId: string,
   newDate: string,
   newStartTime: string,
+  options: { notifyPatient?: boolean } = {},
 ) {
-  const { appointment: updated, timezone } = await withTenant(hospitalId, async (tx) => {
+  // Defaults to true for dashboard-initiated reschedules (no chat reply of
+  // their own to carry the news). The WhatsApp-flow reschedule passes
+  // false, since it already sends this exact message as part of its own
+  // conversation turn — notifying here too would double-send it.
+  const notifyPatient = options.notifyPatient ?? true;
+  const { appointment: updated, timezone, hospitalName, fromDate, fromStartTime } = await withTenant(hospitalId, async (tx) => {
     const appointment = await tx.appointment.findFirst({ where: { id: appointmentId, hospitalId } });
     if (!appointment) throw new Error("Appointment not found");
     if (appointment.status === "CANCELLED" || appointment.status === "COMPLETED") {
       throw new Error("This appointment can no longer be rescheduled");
     }
+    // Captured before the update below overwrites them — needed so the
+    // dashboard-triggered WhatsApp notification can show "from -> to".
+    const fromDate = appointment.date.toISOString().slice(0, 10);
+    const fromStartTime = appointment.startTime;
 
     const [doctor, hospital] = await Promise.all([
       tx.doctor.findUniqueOrThrow({ where: { id: appointment.doctorId } }),
@@ -184,7 +194,7 @@ export async function rescheduleAppointment(
         data: { date, startTime: validSlot.startTime, endTime: validSlot.endTime },
         include: { doctor: true, patient: true },
       });
-      return { appointment, timezone: hospital.timezone };
+      return { appointment, timezone: hospital.timezone, hospitalName: hospital.name, fromDate, fromStartTime };
     } catch (error) {
       if (isUniqueConstraintViolation(error)) throw new SlotUnavailableError();
       throw error;
@@ -197,6 +207,21 @@ export async function rescheduleAppointment(
     appointmentId: updated.id,
     appointmentStartsAt: slotStartDateTime(updated.date, updated.startTime, timezone),
   });
+
+  if (notifyPatient) {
+    // Best-effort — a WhatsApp delivery failure shouldn't fail the
+    // reschedule itself, which already succeeded in the DB above.
+    notifyAppointmentRescheduled({
+      hospitalId,
+      hospitalName,
+      patientMobile: updated.patient.mobileNumber,
+      doctorName: updated.doctor.name,
+      fromDate,
+      fromStartTime,
+      date: updated.date.toISOString().slice(0, 10),
+      startTime: updated.startTime,
+    }).catch((error) => console.error("Failed to send appointment-rescheduled WhatsApp notification:", error));
+  }
 
   return updated;
 }
