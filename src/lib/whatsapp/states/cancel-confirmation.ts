@@ -2,14 +2,29 @@ import type { StateHandler } from "@/lib/whatsapp/types";
 import { cancelAppointment } from "@/lib/services/appointment.service";
 import { cancelConfirmMessage, cancelledMessage, welcomeMessage } from "@/lib/whatsapp/messages";
 
-export const handleCancelConfirmation: StateHandler = async ({ hospitalId, hospitalName, conversationData, incoming, templates }) => {
+export const handleCancelConfirmation: StateHandler = async ({
+  hospitalId,
+  hospitalName,
+  conversationData,
+  incoming,
+  templates,
+  customMenuItems,
+}) => {
   const { appointmentId } = conversationData;
   if (!appointmentId) {
-    return { nextState: "MAIN_MENU", conversationData: {}, outbound: [welcomeMessage(templates.WELCOME, hospitalName)] };
+    return {
+      nextState: "MAIN_MENU",
+      conversationData: {},
+      outbound: [welcomeMessage(templates.WELCOME, hospitalName, customMenuItems)],
+    };
   }
 
   if (incoming.selectedId === "cancel:no") {
-    return { nextState: "MAIN_MENU", conversationData: {}, outbound: [welcomeMessage(templates.WELCOME, hospitalName)] };
+    return {
+      nextState: "MAIN_MENU",
+      conversationData: {},
+      outbound: [welcomeMessage(templates.WELCOME, hospitalName, customMenuItems)],
+    };
   }
 
   if (incoming.selectedId !== "cancel:yes") {
@@ -21,6 +36,6 @@ export const handleCancelConfirmation: StateHandler = async ({ hospitalId, hospi
   return {
     nextState: "MAIN_MENU",
     conversationData: {},
-    outbound: [cancelledMessage(templates.CANCELLED), welcomeMessage(templates.WELCOME, hospitalName)],
+    outbound: [cancelledMessage(templates.CANCELLED), welcomeMessage(templates.WELCOME, hospitalName, customMenuItems)],
   };
 };

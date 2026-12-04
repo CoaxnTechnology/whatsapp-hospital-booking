@@ -66,6 +66,9 @@ export type StateContext = {
    *  (override if customized, else the hardcoded default) — see
    *  src/lib/services/message-template.service.ts. */
   templates: Record<MessageTemplateKey, string>;
+  /** Hospital-defined extra main-menu buttons; main-menu.ts looks one up by
+   *  id and replies with its replyMessage when selected. */
+  customMenuItems: { id: string; title: string; replyMessage: string }[];
 };
 
 export type StateResult = {

@@ -3,12 +3,23 @@ import { getAvailableSlots } from "@/lib/services/slot.service";
 import { rescheduleAppointment, SlotUnavailableError } from "@/lib/services/appointment.service";
 import { slotListMessage, invalidInputMessage, rescheduledMessage, welcomeMessage } from "@/lib/whatsapp/messages";
 
-export const handleRescheduleSlot: StateHandler = async ({ hospitalId, hospitalName, conversationData, incoming, templates }) => {
+export const handleRescheduleSlot: StateHandler = async ({
+  hospitalId,
+  hospitalName,
+  conversationData,
+  incoming,
+  templates,
+  customMenuItems,
+}) => {
   const startTime = incoming.selectedId?.startsWith("slot:") ? incoming.selectedId.slice("slot:".length) : undefined;
   const { doctorId, date, appointmentId, originalDate, originalStartTime } = conversationData;
 
   if (!doctorId || !date || !appointmentId) {
-    return { nextState: "MAIN_MENU", conversationData: {}, outbound: [invalidInputMessage(), welcomeMessage(templates.WELCOME, hospitalName)] };
+    return {
+      nextState: "MAIN_MENU",
+      conversationData: {},
+      outbound: [invalidInputMessage(), welcomeMessage(templates.WELCOME, hospitalName, customMenuItems)],
+    };
   }
 
   if (!startTime) {
@@ -30,7 +41,7 @@ export const handleRescheduleSlot: StateHandler = async ({ hospitalId, hospitalN
           date,
           startTime,
         }),
-        welcomeMessage(templates.WELCOME, hospitalName),
+        welcomeMessage(templates.WELCOME, hospitalName, customMenuItems),
       ],
     };
   } catch (error) {

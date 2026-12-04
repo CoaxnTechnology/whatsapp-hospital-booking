@@ -10,8 +10,34 @@ import {
   welcomeMessage,
 } from "@/lib/whatsapp/messages";
 
-export const handleMainMenu: StateHandler = async ({ hospitalId, hospitalName, patientMobile, incoming, templates }) => {
+export const handleMainMenu: StateHandler = async ({
+  hospitalId,
+  hospitalName,
+  patientMobile,
+  incoming,
+  templates,
+  customMenuItems,
+}) => {
   const choice = incoming.selectedId;
+
+  if (choice?.startsWith("custom:")) {
+    const id = choice.slice("custom:".length);
+    const item = customMenuItems.find((i) => i.id === id);
+    if (!item) {
+      return {
+        nextState: "MAIN_MENU",
+        conversationData: {},
+        outbound: [invalidInputMessage(), welcomeMessage(templates.WELCOME, hospitalName, customMenuItems)],
+      };
+    }
+    // Auto-continue straight back into the menu, same pattern as
+    // reschedule/cancel completing.
+    return {
+      nextState: "MAIN_MENU",
+      conversationData: {},
+      outbound: [{ type: "text", text: item.replyMessage }, welcomeMessage(templates.WELCOME, hospitalName, customMenuItems)],
+    };
+  }
 
   if (choice === "menu:book") {
     const doctors = await listActiveDoctors(hospitalId);
@@ -29,7 +55,10 @@ export const handleMainMenu: StateHandler = async ({ hospitalId, hospitalName, p
     return {
       nextState: "MAIN_MENU",
       conversationData: {},
-      outbound: [contactReceptionMessage(templates.CONTACT_RECEPTION, hospitalName), welcomeMessage(templates.WELCOME, hospitalName)],
+      outbound: [
+        contactReceptionMessage(templates.CONTACT_RECEPTION, hospitalName),
+        welcomeMessage(templates.WELCOME, hospitalName, customMenuItems),
+      ],
     };
   }
 
@@ -61,7 +90,7 @@ export const handleMainMenu: StateHandler = async ({ hospitalId, hospitalName, p
     conversationData: {},
     outbound:
       incoming.selectedId || incoming.text
-        ? [invalidInputMessage(), welcomeMessage(templates.WELCOME, hospitalName)]
-        : [welcomeMessage(templates.WELCOME, hospitalName)],
+        ? [invalidInputMessage(), welcomeMessage(templates.WELCOME, hospitalName, customMenuItems)]
+        : [welcomeMessage(templates.WELCOME, hospitalName, customMenuItems)],
   };
 };

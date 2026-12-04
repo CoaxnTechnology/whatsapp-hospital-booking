@@ -6,7 +6,11 @@ import { renderTemplate } from "@/lib/services/message-template.service";
 /** WhatsApp interactive list messages allow at most 10 rows total. */
 const MAX_LIST_ROWS = 10;
 
-export function welcomeMessage(template: string, hospitalName: string): OutboundMessage {
+export function welcomeMessage(
+  template: string,
+  hospitalName: string,
+  customItems: { id: string; title: string }[] = [],
+): OutboundMessage {
   // A list, not buttons, because WhatsApp buttons cap out at 3 and the PDF
   // spec calls for 4 main-menu options (Book, Reschedule, Cancel, Contact Reception).
   return {
@@ -20,7 +24,8 @@ export function welcomeMessage(template: string, hospitalName: string): Outbound
           { id: "menu:reschedule", title: "Reschedule" },
           { id: "menu:cancel", title: "Cancel" },
           { id: "menu:contact", title: "Contact Reception" },
-        ],
+          ...customItems.map((item) => ({ id: `custom:${item.id}`, title: item.title })),
+        ].slice(0, MAX_LIST_ROWS),
       },
     ],
   };

@@ -2,16 +2,32 @@ import type { StateHandler } from "@/lib/whatsapp/types";
 import { bookAppointment, SlotUnavailableError } from "@/lib/services/appointment.service";
 import { bookingConfirmedMessage, confirmBookingMessage, welcomeMessage, invalidInputMessage } from "@/lib/whatsapp/messages";
 
-export const handleConfirmBooking: StateHandler = async ({ hospitalId, hospitalName, patientMobile, conversationData, incoming, templates }) => {
+export const handleConfirmBooking: StateHandler = async ({
+  hospitalId,
+  hospitalName,
+  patientMobile,
+  conversationData,
+  incoming,
+  templates,
+  customMenuItems,
+}) => {
   const { doctorId, doctorName, date, startTime, patientName, patientAge, patientGender } = conversationData;
 
   if (incoming.selectedId === "confirm:no") {
-    return { nextState: "MAIN_MENU", conversationData: {}, outbound: [welcomeMessage(templates.WELCOME, hospitalName)] };
+    return {
+      nextState: "MAIN_MENU",
+      conversationData: {},
+      outbound: [welcomeMessage(templates.WELCOME, hospitalName, customMenuItems)],
+    };
   }
 
   if (incoming.selectedId !== "confirm:yes") {
     if (!doctorId || !doctorName || !date || !startTime || !patientName) {
-      return { nextState: "MAIN_MENU", conversationData: {}, outbound: [invalidInputMessage(), welcomeMessage(templates.WELCOME, hospitalName)] };
+      return {
+        nextState: "MAIN_MENU",
+        conversationData: {},
+        outbound: [invalidInputMessage(), welcomeMessage(templates.WELCOME, hospitalName, customMenuItems)],
+      };
     }
     return {
       nextState: "CONFIRM_BOOKING",
@@ -27,7 +43,10 @@ export const handleConfirmBooking: StateHandler = async ({ hospitalId, hospitalN
     return {
       nextState: "MAIN_MENU",
       conversationData: {},
-      outbound: [{ type: "text", text: "Something went wrong, let's start over." }, welcomeMessage(templates.WELCOME, hospitalName)],
+      outbound: [
+        { type: "text", text: "Something went wrong, let's start over." },
+        welcomeMessage(templates.WELCOME, hospitalName, customMenuItems),
+      ],
     };
   }
 
@@ -62,7 +81,7 @@ export const handleConfirmBooking: StateHandler = async ({ hospitalId, hospitalN
       return {
         nextState: "MAIN_MENU",
         conversationData: {},
-        outbound: [{ type: "text", text: error.message }, welcomeMessage(templates.WELCOME, hospitalName)],
+        outbound: [{ type: "text", text: error.message }, welcomeMessage(templates.WELCOME, hospitalName, customMenuItems)],
       };
     }
     throw error;

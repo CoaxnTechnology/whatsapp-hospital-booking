@@ -4,6 +4,7 @@ import { getWhatsappAdapter } from "@/lib/whatsapp/get-adapter";
 import { messageRetryQueue } from "@/lib/queue/queues";
 import { stateHandlers } from "@/lib/whatsapp/states";
 import { getMessageTemplates } from "@/lib/services/message-template.service";
+import { listCustomMenuItems } from "@/lib/services/custom-menu-item.service";
 import type { ConversationData, ConversationState, IncomingMessage, OutboundMessage, StateContext } from "@/lib/whatsapp/types";
 
 const SESSION_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes idle resets the conversation
@@ -75,11 +76,19 @@ export async function handleIncomingMessage(
 
   if (!prepared) return [];
 
-  // A separate top-level call (not nested inside the withTenant above —
+  // Separate top-level calls (not nested inside the withTenant above —
   // Prisma's interactive transactions don't compose that way here) so every
-  // state handler can pull a hospital's customized wording the same way it
-  // already gets hospitalName.
-  const templates = await getMessageTemplates(hospitalId);
+  // state handler can pull a hospital's customized wording/menu the same way
+  // it already gets hospitalName.
+  const [templates, customMenuItemRows] = await Promise.all([
+    getMessageTemplates(hospitalId),
+    listCustomMenuItems(hospitalId),
+  ]);
+  const customMenuItems = customMenuItemRows.map((item) => ({
+    id: item.id,
+    title: item.title,
+    replyMessage: item.replyMessage,
+  }));
 
   const ctx: StateContext = {
     hospitalId,
@@ -88,6 +97,7 @@ export async function handleIncomingMessage(
     conversationData: prepared.data,
     incoming,
     templates,
+    customMenuItems,
   };
 
   const handler = stateHandlers[prepared.state] ?? stateHandlers.INITIAL;
