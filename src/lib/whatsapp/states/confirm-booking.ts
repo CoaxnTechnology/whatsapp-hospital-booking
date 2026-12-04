@@ -64,8 +64,11 @@ export const handleConfirmBooking: StateHandler = async ({
     });
 
     return {
-      nextState: "BOOKING_COMPLETED",
+      nextState: "MAIN_MENU",
       conversationData: {},
+      // Auto-continue the chat straight back into the main menu (same
+      // pattern as reschedule/cancel), instead of leaving the patient to
+      // type "menu" themselves to see Reschedule/Cancel/etc. again.
       outbound: [
         bookingConfirmedMessage(templates.BOOKING_CONFIRMED, {
           hospitalName,
@@ -74,6 +77,7 @@ export const handleConfirmBooking: StateHandler = async ({
           startTime,
           bookingReference: appointment.bookingReference,
         }),
+        welcomeMessage(templates.WELCOME, hospitalName, customMenuItems),
       ],
     };
   } catch (error) {
