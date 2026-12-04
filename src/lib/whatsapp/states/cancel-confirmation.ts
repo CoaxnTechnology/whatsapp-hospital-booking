@@ -28,7 +28,11 @@ export const handleCancelConfirmation: StateHandler = async ({
   }
 
   if (incoming.selectedId !== "cancel:yes") {
-    return { nextState: "CANCEL_CONFIRMATION", conversationData, outbound: [cancelConfirmMessage()] };
+    return {
+      nextState: "CANCEL_CONFIRMATION",
+      conversationData,
+      outbound: [cancelConfirmMessage(templates.CANCEL_CONFIRM_PROMPT)],
+    };
   }
 
   await cancelAppointment(hospitalId, appointmentId, { label: "patient" });

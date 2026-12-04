@@ -18,13 +18,17 @@ export const handleRescheduleSlot: StateHandler = async ({
     return {
       nextState: "MAIN_MENU",
       conversationData: {},
-      outbound: [invalidInputMessage(), welcomeMessage(templates.WELCOME, hospitalName, customMenuItems)],
+      outbound: [invalidInputMessage(templates.INVALID_INPUT), welcomeMessage(templates.WELCOME, hospitalName, customMenuItems)],
     };
   }
 
   if (!startTime) {
     const slots = await getAvailableSlots(hospitalId, doctorId, date);
-    return { nextState: "RESCHEDULE_SLOT", conversationData, outbound: [invalidInputMessage(), slotListMessage(slots)] };
+    return {
+      nextState: "RESCHEDULE_SLOT",
+      conversationData,
+      outbound: [invalidInputMessage(templates.INVALID_INPUT), slotListMessage(templates.SELECT_SLOT_PROMPT, slots)],
+    };
   }
 
   try {
@@ -50,7 +54,7 @@ export const handleRescheduleSlot: StateHandler = async ({
       return {
         nextState: "RESCHEDULE_SLOT",
         conversationData,
-        outbound: [{ type: "text", text: error.message }, slotListMessage(slots)],
+        outbound: [{ type: "text", text: error.message }, slotListMessage(templates.SELECT_SLOT_PROMPT, slots)],
       };
     }
     throw error;

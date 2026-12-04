@@ -26,15 +26,23 @@ export const handleConfirmBooking: StateHandler = async ({
       return {
         nextState: "MAIN_MENU",
         conversationData: {},
-        outbound: [invalidInputMessage(), welcomeMessage(templates.WELCOME, hospitalName, customMenuItems)],
+        outbound: [invalidInputMessage(templates.INVALID_INPUT), welcomeMessage(templates.WELCOME, hospitalName, customMenuItems)],
       };
     }
     return {
       nextState: "CONFIRM_BOOKING",
       conversationData,
       outbound: [
-        invalidInputMessage(),
-        confirmBookingMessage({ hospitalName, doctorName, date, startTime, patientName, patientAge, patientGender }),
+        invalidInputMessage(templates.INVALID_INPUT),
+        confirmBookingMessage(templates.CONFIRM_BOOKING_PROMPT, {
+          hospitalName,
+          doctorName,
+          date,
+          startTime,
+          patientName,
+          patientAge,
+          patientGender,
+        }),
       ],
     };
   }

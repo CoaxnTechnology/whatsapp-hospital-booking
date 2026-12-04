@@ -27,7 +27,7 @@ export const handleMainMenu: StateHandler = async ({
       return {
         nextState: "MAIN_MENU",
         conversationData: {},
-        outbound: [invalidInputMessage(), welcomeMessage(templates.WELCOME, hospitalName, customMenuItems)],
+        outbound: [invalidInputMessage(templates.INVALID_INPUT), welcomeMessage(templates.WELCOME, hospitalName, customMenuItems)],
       };
     }
     // Auto-continue straight back into the menu, same pattern as
@@ -47,7 +47,7 @@ export const handleMainMenu: StateHandler = async ({
     return {
       nextState: "SELECT_DOCTOR",
       conversationData: { flow: "book" },
-      outbound: [doctorListMessage(doctors)],
+      outbound: [doctorListMessage(templates.SELECT_DOCTOR_PROMPT, doctors)],
     };
   }
 
@@ -73,6 +73,7 @@ export const handleMainMenu: StateHandler = async ({
       conversationData: { flow },
       outbound: [
         appointmentListMessage(
+          templates.SELECT_APPOINTMENT_PROMPT,
           appointments.map((a) => ({
             id: a.id,
             doctorName: a.doctor.name,
@@ -90,7 +91,7 @@ export const handleMainMenu: StateHandler = async ({
     conversationData: {},
     outbound:
       incoming.selectedId || incoming.text
-        ? [invalidInputMessage(), welcomeMessage(templates.WELCOME, hospitalName, customMenuItems)]
+        ? [invalidInputMessage(templates.INVALID_INPUT), welcomeMessage(templates.WELCOME, hospitalName, customMenuItems)]
         : [welcomeMessage(templates.WELCOME, hospitalName, customMenuItems)],
   };
 };

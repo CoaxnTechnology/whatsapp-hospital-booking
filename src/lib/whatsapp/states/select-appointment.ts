@@ -3,7 +3,7 @@ import { getUpcomingAppointmentsForPatient } from "@/lib/services/appointment.se
 import { getAvailableDates } from "@/lib/services/slot.service";
 import { appointmentListMessage, cancelConfirmMessage, dateListMessage, invalidInputMessage, noSlotsMessage } from "@/lib/whatsapp/messages";
 
-export const handleSelectAppointment: StateHandler = async ({ hospitalId, patientMobile, conversationData, incoming }) => {
+export const handleSelectAppointment: StateHandler = async ({ hospitalId, patientMobile, conversationData, incoming, templates }) => {
   const appointmentId = incoming.selectedId?.startsWith("appointment:")
     ? incoming.selectedId.slice("appointment:".length)
     : undefined;
@@ -11,6 +11,7 @@ export const handleSelectAppointment: StateHandler = async ({ hospitalId, patien
   const appointments = await getUpcomingAppointmentsForPatient(hospitalId, patientMobile);
   const listOutbound = () =>
     appointmentListMessage(
+      templates.SELECT_APPOINTMENT_PROMPT,
       appointments.map((a) => ({
         id: a.id,
         doctorName: a.doctor.name,
@@ -21,21 +22,21 @@ export const handleSelectAppointment: StateHandler = async ({ hospitalId, patien
 
   const appointment = appointmentId ? appointments.find((a) => a.id === appointmentId) : undefined;
   if (!appointment) {
-    return { nextState: "SELECT_APPOINTMENT", conversationData, outbound: [invalidInputMessage(), listOutbound()] };
+    return { nextState: "SELECT_APPOINTMENT", conversationData, outbound: [invalidInputMessage(templates.INVALID_INPUT), listOutbound()] };
   }
 
   if (conversationData.flow === "cancel") {
     return {
       nextState: "CANCEL_CONFIRMATION",
       conversationData: { ...conversationData, appointmentId: appointment.id },
-      outbound: [cancelConfirmMessage()],
+      outbound: [cancelConfirmMessage(templates.CANCEL_CONFIRM_PROMPT)],
     };
   }
 
   // reschedule flow
   const dates = await getAvailableDates(hospitalId, appointment.doctorId);
   if (dates.length === 0) {
-    return { nextState: "MAIN_MENU", conversationData: {}, outbound: [noSlotsMessage()] };
+    return { nextState: "MAIN_MENU", conversationData: {}, outbound: [noSlotsMessage(templates.NO_SLOTS)] };
   }
   return {
     nextState: "RESCHEDULE_DATE",
@@ -47,6 +48,6 @@ export const handleSelectAppointment: StateHandler = async ({ hospitalId, patien
       originalDate: appointment.date.toISOString().slice(0, 10),
       originalStartTime: appointment.startTime,
     },
-    outbound: [dateListMessage(dates)],
+    outbound: [dateListMessage(templates.SELECT_DATE_PROMPT, dates)],
   };
 };

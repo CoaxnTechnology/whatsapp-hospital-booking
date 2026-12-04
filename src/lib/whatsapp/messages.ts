@@ -36,11 +36,12 @@ export function contactReceptionMessage(template: string, hospitalName: string):
 }
 
 export function doctorListMessage(
+  template: string,
   doctors: { id: string; name: string; specialization: string }[],
 ): OutboundMessage {
   return {
     type: "list",
-    body: "Please choose a doctor:",
+    body: template,
     buttonLabel: "Select doctor",
     sections: [
       {
@@ -52,10 +53,10 @@ export function doctorListMessage(
   };
 }
 
-export function dateListMessage(dates: string[]): OutboundMessage {
+export function dateListMessage(template: string, dates: string[]): OutboundMessage {
   return {
     type: "list",
-    body: "Please choose a date:",
+    body: template,
     buttonLabel: "Select date",
     sections: [
       {
@@ -67,10 +68,10 @@ export function dateListMessage(dates: string[]): OutboundMessage {
   };
 }
 
-export function slotListMessage(slots: Slot[]): OutboundMessage {
+export function slotListMessage(template: string, slots: Slot[]): OutboundMessage {
   return {
     type: "list",
-    body: "Please choose a time:",
+    body: template,
     buttonLabel: "Select time",
     sections: [
       { rows: slots.slice(0, MAX_LIST_ROWS).map((s) => ({ id: `slot:${s.startTime}`, title: s.startTime })) },
@@ -78,18 +79,18 @@ export function slotListMessage(slots: Slot[]): OutboundMessage {
   };
 }
 
-export function askPatientNameMessage(): OutboundMessage {
-  return { type: "text", text: "Who is this appointment for? Please type the patient's full name." };
+export function askPatientNameMessage(template: string): OutboundMessage {
+  return { type: "text", text: template };
 }
 
-export function askPatientAgeMessage(): OutboundMessage {
-  return { type: "text", text: "What is the patient's age? (Type a number, or \"skip\" to leave this blank.)" };
+export function askPatientAgeMessage(template: string): OutboundMessage {
+  return { type: "text", text: template };
 }
 
-export function askPatientGenderMessage(): OutboundMessage {
+export function askPatientGenderMessage(template: string): OutboundMessage {
   return {
     type: "list",
-    body: "What is the patient's gender?",
+    body: template,
     buttonLabel: "Select",
     sections: [
       {
@@ -104,24 +105,28 @@ export function askPatientGenderMessage(): OutboundMessage {
   };
 }
 
-export function confirmBookingMessage(params: {
-  hospitalName: string;
-  doctorName: string;
-  date: string;
-  startTime: string;
-  patientName: string;
-  patientAge?: number;
-  patientGender?: string;
-}): OutboundMessage {
+export function confirmBookingMessage(
+  template: string,
+  params: {
+    hospitalName: string;
+    doctorName: string;
+    date: string;
+    startTime: string;
+    patientName: string;
+    patientAge?: number;
+    patientGender?: string;
+  },
+): OutboundMessage {
   return {
     type: "buttons",
     body:
-      `Please confirm:\n\n` +
-      `Hospital: ${params.hospitalName}\n` +
-      `Doctor: ${params.doctorName}\n` +
-      `Date: ${format(parseISO(params.date), "dd MMMM yyyy")}\n` +
-      `Time: ${params.startTime}\n` +
-      `Patient: ${params.patientName}` +
+      renderTemplate(template, {
+        hospitalName: params.hospitalName,
+        doctorName: params.doctorName,
+        date: format(parseISO(params.date), "dd MMMM yyyy"),
+        time: params.startTime,
+        patientName: params.patientName,
+      }) +
       (params.patientAge ? `\nAge: ${params.patientAge}` : "") +
       (params.patientGender ? `\nGender: ${params.patientGender}` : ""),
     buttons: [
@@ -176,11 +181,12 @@ export function noUpcomingAppointmentsMessage(template: string): OutboundMessage
 }
 
 export function appointmentListMessage(
+  template: string,
   appointments: { id: string; doctorName: string; date: string; startTime: string }[],
 ): OutboundMessage {
   return {
     type: "list",
-    body: "Which appointment?",
+    body: template,
     buttonLabel: "Select appointment",
     sections: [
       {
@@ -194,10 +200,10 @@ export function appointmentListMessage(
   };
 }
 
-export function cancelConfirmMessage(): OutboundMessage {
+export function cancelConfirmMessage(template: string): OutboundMessage {
   return {
     type: "buttons",
-    body: "Are you sure you want to cancel this appointment?",
+    body: template,
     buttons: [
       { id: "cancel:yes", title: "Yes, cancel" },
       { id: "cancel:no", title: "No, keep it" },
@@ -236,10 +242,10 @@ export function rescheduledMessage(
   return { type: "text", text: `Your appointment has been rescheduled to ${toDate} at ${params.startTime}.` };
 }
 
-export function invalidInputMessage(): OutboundMessage {
-  return { type: "text", text: "Sorry, I didn't understand that. Please choose one of the options above, or type \"menu\" to start over." };
+export function invalidInputMessage(template: string): OutboundMessage {
+  return { type: "text", text: template };
 }
 
-export function noSlotsMessage(): OutboundMessage {
-  return { type: "text", text: "There are no available dates for this doctor right now. Type \"menu\" to try another doctor." };
+export function noSlotsMessage(template: string): OutboundMessage {
+  return { type: "text", text: template };
 }

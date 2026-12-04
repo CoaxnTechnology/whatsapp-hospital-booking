@@ -15,6 +15,18 @@ export const DEFAULT_MESSAGE_TEMPLATES: Record<MessageTemplateKey, string> = {
   NO_UPCOMING_APPOINTMENTS: 'You don\'t have any upcoming appointments at this hospital. Type "menu" to book one.',
   APPOINTMENT_COMPLETED:
     "Your appointment at {{hospitalName}} with {{doctorName}} on {{date}} at {{time}} has been marked completed. Thank you for visiting us!",
+  SELECT_DOCTOR_PROMPT: "Please choose a doctor:",
+  SELECT_DATE_PROMPT: "Please choose a date:",
+  SELECT_SLOT_PROMPT: "Please choose a time:",
+  ASK_PATIENT_NAME: "Who is this appointment for? Please type the patient's full name.",
+  ASK_PATIENT_AGE: 'What is the patient\'s age? (Type a number, or "skip" to leave this blank.)',
+  ASK_PATIENT_GENDER: "What is the patient's gender?",
+  CONFIRM_BOOKING_PROMPT:
+    "Please confirm:\n\nHospital: {{hospitalName}}\nDoctor: {{doctorName}}\nDate: {{date}}\nTime: {{time}}\nPatient: {{patientName}}",
+  SELECT_APPOINTMENT_PROMPT: "Which appointment?",
+  CANCEL_CONFIRM_PROMPT: "Are you sure you want to cancel this appointment?",
+  INVALID_INPUT: 'Sorry, I didn\'t understand that. Please choose one of the options above, or type "menu" to start over.',
+  NO_SLOTS: 'There are no available dates for this doctor right now. Type "menu" to try another doctor.',
 };
 
 export const MESSAGE_TEMPLATE_VARIABLES: Record<MessageTemplateKey, string[]> = {
@@ -25,6 +37,17 @@ export const MESSAGE_TEMPLATE_VARIABLES: Record<MessageTemplateKey, string[]> = 
   CONTACT_RECEPTION: ["hospitalName"],
   NO_UPCOMING_APPOINTMENTS: [],
   APPOINTMENT_COMPLETED: ["hospitalName", "doctorName", "date", "time"],
+  SELECT_DOCTOR_PROMPT: [],
+  SELECT_DATE_PROMPT: [],
+  SELECT_SLOT_PROMPT: [],
+  ASK_PATIENT_NAME: [],
+  ASK_PATIENT_AGE: [],
+  ASK_PATIENT_GENDER: [],
+  CONFIRM_BOOKING_PROMPT: ["hospitalName", "doctorName", "date", "time", "patientName"],
+  SELECT_APPOINTMENT_PROMPT: [],
+  CANCEL_CONFIRM_PROMPT: [],
+  INVALID_INPUT: [],
+  NO_SLOTS: [],
 };
 
 export const MESSAGE_TEMPLATE_LABELS: Record<MessageTemplateKey, string> = {
@@ -35,6 +58,17 @@ export const MESSAGE_TEMPLATE_LABELS: Record<MessageTemplateKey, string> = {
   CONTACT_RECEPTION: "Contact reception",
   NO_UPCOMING_APPOINTMENTS: "No upcoming appointments",
   APPOINTMENT_COMPLETED: "Appointment completed",
+  SELECT_DOCTOR_PROMPT: "Select doctor prompt",
+  SELECT_DATE_PROMPT: "Select date prompt",
+  SELECT_SLOT_PROMPT: "Select time prompt",
+  ASK_PATIENT_NAME: "Ask patient name",
+  ASK_PATIENT_AGE: "Ask patient age",
+  ASK_PATIENT_GENDER: "Ask patient gender",
+  CONFIRM_BOOKING_PROMPT: "Confirm booking prompt",
+  SELECT_APPOINTMENT_PROMPT: "Select appointment prompt",
+  CANCEL_CONFIRM_PROMPT: "Cancel confirmation prompt",
+  INVALID_INPUT: "Invalid input",
+  NO_SLOTS: "No slots available",
 };
 
 const ALL_KEYS = Object.keys(DEFAULT_MESSAGE_TEMPLATES) as MessageTemplateKey[];

@@ -1,7 +1,7 @@
 import type { StateHandler } from "@/lib/whatsapp/types";
 import { askPatientAgeMessage, askPatientNameMessage } from "@/lib/whatsapp/messages";
 
-export const handleCollectPatientName: StateHandler = async ({ conversationData, incoming }) => {
+export const handleCollectPatientName: StateHandler = async ({ conversationData, incoming, templates }) => {
   const name = incoming.text?.trim();
   const { doctorId, doctorName, date, startTime } = conversationData;
 
@@ -10,12 +10,12 @@ export const handleCollectPatientName: StateHandler = async ({ conversationData,
   }
 
   if (!name || name.length < 2) {
-    return { nextState: "COLLECT_PATIENT_NAME", conversationData, outbound: [askPatientNameMessage()] };
+    return { nextState: "COLLECT_PATIENT_NAME", conversationData, outbound: [askPatientNameMessage(templates.ASK_PATIENT_NAME)] };
   }
 
   return {
     nextState: "COLLECT_PATIENT_AGE",
     conversationData: { ...conversationData, patientName: name },
-    outbound: [askPatientAgeMessage()],
+    outbound: [askPatientAgeMessage(templates.ASK_PATIENT_AGE)],
   };
 };

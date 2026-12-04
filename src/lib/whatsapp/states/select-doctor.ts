@@ -3,7 +3,7 @@ import { listActiveDoctors } from "@/lib/services/doctor.service";
 import { getAvailableDates } from "@/lib/services/slot.service";
 import { dateListMessage, invalidInputMessage, noSlotsMessage, doctorListMessage } from "@/lib/whatsapp/messages";
 
-export const handleSelectDoctor: StateHandler = async ({ hospitalId, conversationData, incoming }) => {
+export const handleSelectDoctor: StateHandler = async ({ hospitalId, conversationData, incoming, templates }) => {
   const doctorId = incoming.selectedId?.startsWith("doctor:") ? incoming.selectedId.slice("doctor:".length) : undefined;
 
   if (!doctorId) {
@@ -11,7 +11,7 @@ export const handleSelectDoctor: StateHandler = async ({ hospitalId, conversatio
     return {
       nextState: "SELECT_DOCTOR",
       conversationData,
-      outbound: [invalidInputMessage(), doctorListMessage(doctors)],
+      outbound: [invalidInputMessage(templates.INVALID_INPUT), doctorListMessage(templates.SELECT_DOCTOR_PROMPT, doctors)],
     };
   }
 
@@ -21,18 +21,18 @@ export const handleSelectDoctor: StateHandler = async ({ hospitalId, conversatio
     return {
       nextState: "SELECT_DOCTOR",
       conversationData,
-      outbound: [invalidInputMessage(), doctorListMessage(doctors)],
+      outbound: [invalidInputMessage(templates.INVALID_INPUT), doctorListMessage(templates.SELECT_DOCTOR_PROMPT, doctors)],
     };
   }
 
   const dates = await getAvailableDates(hospitalId, doctorId);
   if (dates.length === 0) {
-    return { nextState: "MAIN_MENU", conversationData: {}, outbound: [noSlotsMessage()] };
+    return { nextState: "MAIN_MENU", conversationData: {}, outbound: [noSlotsMessage(templates.NO_SLOTS)] };
   }
 
   return {
     nextState: "SELECT_DATE",
     conversationData: { ...conversationData, doctorId: doctor.id, doctorName: doctor.name },
-    outbound: [dateListMessage(dates)],
+    outbound: [dateListMessage(templates.SELECT_DATE_PROMPT, dates)],
   };
 };

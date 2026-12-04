@@ -7,7 +7,7 @@ const GENDER_LABELS: Record<string, string> = {
   other: "Other",
 };
 
-export const handleCollectPatientGender: StateHandler = async ({ hospitalName, conversationData, incoming }) => {
+export const handleCollectPatientGender: StateHandler = async ({ hospitalName, conversationData, incoming, templates }) => {
   const { doctorId, doctorName, date, startTime, patientName, patientAge } = conversationData;
 
   if (!doctorId || !doctorName || !date || !startTime || !patientName) {
@@ -17,7 +17,11 @@ export const handleCollectPatientGender: StateHandler = async ({ hospitalName, c
   const selected = incoming.selectedId?.startsWith("gender:") ? incoming.selectedId.slice("gender:".length) : undefined;
 
   if (!selected) {
-    return { nextState: "COLLECT_PATIENT_GENDER", conversationData, outbound: [askPatientGenderMessage()] };
+    return {
+      nextState: "COLLECT_PATIENT_GENDER",
+      conversationData,
+      outbound: [askPatientGenderMessage(templates.ASK_PATIENT_GENDER)],
+    };
   }
 
   const patientGender = selected === "skip" ? undefined : GENDER_LABELS[selected];
@@ -25,6 +29,16 @@ export const handleCollectPatientGender: StateHandler = async ({ hospitalName, c
   return {
     nextState: "CONFIRM_BOOKING",
     conversationData: { ...conversationData, patientGender },
-    outbound: [confirmBookingMessage({ hospitalName, doctorName, date, startTime, patientName, patientAge, patientGender })],
+    outbound: [
+      confirmBookingMessage(templates.CONFIRM_BOOKING_PROMPT, {
+        hospitalName,
+        doctorName,
+        date,
+        startTime,
+        patientName,
+        patientAge,
+        patientGender,
+      }),
+    ],
   };
 };
