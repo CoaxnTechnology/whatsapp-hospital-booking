@@ -74,6 +74,8 @@ export async function notifyAppointmentRescheduled(params: {
   fromStartTime: string;
   date: string;
   startTime: string;
+  patientName: string;
+  bookingReference: string;
 }) {
   const templates = await getMessageTemplates(params.hospitalId);
   const message = rescheduledMessage(templates.RESCHEDULED, {
@@ -81,6 +83,8 @@ export async function notifyAppointmentRescheduled(params: {
     fromStartTime: params.fromStartTime,
     date: params.date,
     startTime: params.startTime,
+    patientName: params.patientName,
+    bookingReference: params.bookingReference,
   });
   await sendAdHocNotification(params.hospitalId, params.patientMobile, message);
 }

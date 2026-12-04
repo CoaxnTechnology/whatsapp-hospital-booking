@@ -12,7 +12,7 @@ export const handleRescheduleSlot: StateHandler = async ({
   customMenuItems,
 }) => {
   const startTime = incoming.selectedId?.startsWith("slot:") ? incoming.selectedId.slice("slot:".length) : undefined;
-  const { doctorId, date, appointmentId, originalDate, originalStartTime } = conversationData;
+  const { doctorId, date, appointmentId, originalDate, originalStartTime, patientName, bookingReference } = conversationData;
 
   if (!doctorId || !date || !appointmentId) {
     return {
@@ -46,6 +46,8 @@ export const handleRescheduleSlot: StateHandler = async ({
           fromStartTime: originalStartTime,
           date,
           startTime,
+          patientName,
+          bookingReference,
         }),
         welcomeMessage(templates.WELCOME, hospitalName, customMenuItems),
       ],

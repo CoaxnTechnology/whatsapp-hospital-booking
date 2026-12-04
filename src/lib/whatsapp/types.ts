@@ -32,6 +32,10 @@ export type ConversationData = {
    *  reschedule flow starts, so the final confirmation can show "from -> to". */
   originalDate?: string;
   originalStartTime?: string;
+  /** Captured alongside originalDate/originalStartTime when the reschedule
+   *  flow starts, so the final "rescheduled" message can show the same
+   *  patient/booking-ID detail the booking-confirmed message shows. */
+  bookingReference?: string;
 };
 
 /** Normalized inbound message, independent of which adapter received it. */

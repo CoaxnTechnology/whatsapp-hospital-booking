@@ -8,7 +8,8 @@ export const DEFAULT_MESSAGE_TEMPLATES: Record<MessageTemplateKey, string> = {
   WELCOME: "Welcome to {{hospitalName}}! How can we help you today?",
   BOOKING_CONFIRMED:
     "Your appointment at {{hospitalName}} is confirmed.\nDoctor: {{doctorName}}\nDate: {{date}}\nTime: {{time}}\nBooking ID: {{bookingReference}}",
-  RESCHEDULED: "Your appointment has been rescheduled.\nFrom: {{fromDate}} at {{fromTime}}\nTo: {{date}} at {{time}}",
+  RESCHEDULED:
+    "Your appointment has been rescheduled.\nFrom: {{fromDate}} at {{fromTime}}\nTo: {{date}} at {{time}}\nPatient: {{patientName}}\nBooking ID: {{bookingReference}}",
   CANCELLED: 'Your appointment has been cancelled. Type "menu" if you\'d like to book a new one.',
   CONTACT_RECEPTION:
     'You can reach {{hospitalName}}\'s reception desk directly for anything our bot can\'t help with. Type "menu" any time to come back here.',
@@ -32,7 +33,7 @@ export const DEFAULT_MESSAGE_TEMPLATES: Record<MessageTemplateKey, string> = {
 export const MESSAGE_TEMPLATE_VARIABLES: Record<MessageTemplateKey, string[]> = {
   WELCOME: ["hospitalName"],
   BOOKING_CONFIRMED: ["hospitalName", "doctorName", "date", "time", "bookingReference"],
-  RESCHEDULED: ["fromDate", "fromTime", "date", "time"],
+  RESCHEDULED: ["fromDate", "fromTime", "date", "time", "patientName", "bookingReference"],
   CANCELLED: [],
   CONTACT_RECEPTION: ["hospitalName"],
   NO_UPCOMING_APPOINTMENTS: [],

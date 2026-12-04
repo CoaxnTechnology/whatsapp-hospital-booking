@@ -222,6 +222,8 @@ export function rescheduledMessage(
     fromStartTime?: string;
     date: string;
     startTime: string;
+    patientName?: string;
+    bookingReference?: string;
   },
 ): OutboundMessage {
   const toDate = format(parseISO(params.date), "dd MMMM yyyy");
@@ -234,6 +236,8 @@ export function rescheduledMessage(
         fromTime: params.fromStartTime,
         date: toDate,
         time: params.startTime,
+        patientName: params.patientName ?? "",
+        bookingReference: params.bookingReference ?? "",
       }),
     };
   }

@@ -47,6 +47,8 @@ export const handleSelectAppointment: StateHandler = async ({ hospitalId, patien
       doctorName: appointment.doctor.name,
       originalDate: appointment.date.toISOString().slice(0, 10),
       originalStartTime: appointment.startTime,
+      patientName: appointment.patient.name,
+      bookingReference: appointment.bookingReference,
     },
     outbound: [dateListMessage(templates.SELECT_DATE_PROMPT, dates)],
   };

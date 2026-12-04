@@ -220,6 +220,8 @@ export async function rescheduleAppointment(
       fromStartTime,
       date: updated.date.toISOString().slice(0, 10),
       startTime: updated.startTime,
+      patientName: updated.patient.name,
+      bookingReference: updated.bookingReference,
     }).catch((error) => console.error("Failed to send appointment-rescheduled WhatsApp notification:", error));
   }
 
@@ -414,7 +416,7 @@ export async function getUpcomingAppointmentsForPatient(hospitalId: string, mobi
     return tx.appointment.findMany({
       where: { hospitalId, patientId: patient.id, date: { gte: today }, status: { in: ["CONFIRMED", "ARRIVED"] } },
       orderBy: [{ date: "asc" }, { startTime: "asc" }],
-      include: { doctor: true },
+      include: { doctor: true, patient: true },
     });
   });
 }
