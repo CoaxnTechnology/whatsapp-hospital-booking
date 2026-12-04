@@ -1,3 +1,5 @@
+import type { MessageTemplateKey } from "@/generated/prisma/enums";
+
 export type ConversationState =
   | "INITIAL"
   | "MAIN_MENU"
@@ -60,6 +62,10 @@ export type StateContext = {
   patientMobile: string;
   conversationData: ConversationData;
   incoming: IncomingMessage;
+  /** This hospital's resolved wording for every templatable bot message
+   *  (override if customized, else the hardcoded default) — see
+   *  src/lib/services/message-template.service.ts. */
+  templates: Record<MessageTemplateKey, string>;
 };
 
 export type StateResult = {

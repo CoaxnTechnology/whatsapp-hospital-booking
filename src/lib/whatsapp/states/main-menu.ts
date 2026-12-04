@@ -10,7 +10,7 @@ import {
   welcomeMessage,
 } from "@/lib/whatsapp/messages";
 
-export const handleMainMenu: StateHandler = async ({ hospitalId, hospitalName, patientMobile, incoming }) => {
+export const handleMainMenu: StateHandler = async ({ hospitalId, hospitalName, patientMobile, incoming, templates }) => {
   const choice = incoming.selectedId;
 
   if (choice === "menu:book") {
@@ -29,7 +29,7 @@ export const handleMainMenu: StateHandler = async ({ hospitalId, hospitalName, p
     return {
       nextState: "MAIN_MENU",
       conversationData: {},
-      outbound: [contactReceptionMessage(hospitalName), welcomeMessage(hospitalName)],
+      outbound: [contactReceptionMessage(templates.CONTACT_RECEPTION, hospitalName), welcomeMessage(templates.WELCOME, hospitalName)],
     };
   }
 
@@ -37,7 +37,7 @@ export const handleMainMenu: StateHandler = async ({ hospitalId, hospitalName, p
     const flow = choice === "menu:reschedule" ? "reschedule" : "cancel";
     const appointments = await getUpcomingAppointmentsForPatient(hospitalId, patientMobile);
     if (appointments.length === 0) {
-      return { nextState: "MAIN_MENU", conversationData: {}, outbound: [noUpcomingAppointmentsMessage()] };
+      return { nextState: "MAIN_MENU", conversationData: {}, outbound: [noUpcomingAppointmentsMessage(templates.NO_UPCOMING_APPOINTMENTS)] };
     }
     return {
       nextState: "SELECT_APPOINTMENT",
@@ -59,6 +59,9 @@ export const handleMainMenu: StateHandler = async ({ hospitalId, hospitalName, p
   return {
     nextState: "MAIN_MENU",
     conversationData: {},
-    outbound: incoming.selectedId || incoming.text ? [invalidInputMessage(), welcomeMessage(hospitalName)] : [welcomeMessage(hospitalName)],
+    outbound:
+      incoming.selectedId || incoming.text
+        ? [invalidInputMessage(), welcomeMessage(templates.WELCOME, hospitalName)]
+        : [welcomeMessage(templates.WELCOME, hospitalName)],
   };
 };

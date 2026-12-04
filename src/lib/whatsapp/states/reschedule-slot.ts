@@ -3,12 +3,12 @@ import { getAvailableSlots } from "@/lib/services/slot.service";
 import { rescheduleAppointment, SlotUnavailableError } from "@/lib/services/appointment.service";
 import { slotListMessage, invalidInputMessage, rescheduledMessage, welcomeMessage } from "@/lib/whatsapp/messages";
 
-export const handleRescheduleSlot: StateHandler = async ({ hospitalId, hospitalName, conversationData, incoming }) => {
+export const handleRescheduleSlot: StateHandler = async ({ hospitalId, hospitalName, conversationData, incoming, templates }) => {
   const startTime = incoming.selectedId?.startsWith("slot:") ? incoming.selectedId.slice("slot:".length) : undefined;
   const { doctorId, date, appointmentId, originalDate, originalStartTime } = conversationData;
 
   if (!doctorId || !date || !appointmentId) {
-    return { nextState: "MAIN_MENU", conversationData: {}, outbound: [invalidInputMessage(), welcomeMessage(hospitalName)] };
+    return { nextState: "MAIN_MENU", conversationData: {}, outbound: [invalidInputMessage(), welcomeMessage(templates.WELCOME, hospitalName)] };
   }
 
   if (!startTime) {
@@ -23,7 +23,15 @@ export const handleRescheduleSlot: StateHandler = async ({ hospitalId, hospitalN
       conversationData: {},
       // Auto-continue the chat straight back into the main menu, rather than
       // leaving the patient to type "menu" themselves to do anything else.
-      outbound: [rescheduledMessage({ fromDate: originalDate, fromStartTime: originalStartTime, date, startTime }), welcomeMessage(hospitalName)],
+      outbound: [
+        rescheduledMessage(templates.RESCHEDULED, {
+          fromDate: originalDate,
+          fromStartTime: originalStartTime,
+          date,
+          startTime,
+        }),
+        welcomeMessage(templates.WELCOME, hospitalName),
+      ],
     };
   } catch (error) {
     if (error instanceof SlotUnavailableError) {

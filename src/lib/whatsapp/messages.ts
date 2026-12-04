@@ -1,16 +1,17 @@
 import { format, parseISO } from "date-fns";
 import type { OutboundMessage } from "@/lib/whatsapp/types";
 import type { Slot } from "@/lib/services/slot.service";
+import { renderTemplate } from "@/lib/services/message-template.service";
 
 /** WhatsApp interactive list messages allow at most 10 rows total. */
 const MAX_LIST_ROWS = 10;
 
-export function welcomeMessage(hospitalName: string): OutboundMessage {
+export function welcomeMessage(template: string, hospitalName: string): OutboundMessage {
   // A list, not buttons, because WhatsApp buttons cap out at 3 and the PDF
   // spec calls for 4 main-menu options (Book, Reschedule, Cancel, Contact Reception).
   return {
     type: "list",
-    body: `Welcome to ${hospitalName}! How can we help you today?`,
+    body: renderTemplate(template, { hospitalName }),
     buttonLabel: "Menu",
     sections: [
       {
@@ -25,11 +26,8 @@ export function welcomeMessage(hospitalName: string): OutboundMessage {
   };
 }
 
-export function contactReceptionMessage(hospitalName: string): OutboundMessage {
-  return {
-    type: "text",
-    text: `You can reach ${hospitalName}'s reception desk directly for anything our bot can't help with. Type "menu" any time to come back here.`,
-  };
+export function contactReceptionMessage(template: string, hospitalName: string): OutboundMessage {
+  return { type: "text", text: renderTemplate(template, { hospitalName }) };
 }
 
 export function doctorListMessage(
@@ -128,26 +126,30 @@ export function confirmBookingMessage(params: {
   };
 }
 
-export function bookingConfirmedMessage(params: {
-  hospitalName: string;
-  doctorName: string;
-  date: string;
-  startTime: string;
-  bookingReference: string;
-}): OutboundMessage {
+export function bookingConfirmedMessage(
+  template: string,
+  params: {
+    hospitalName: string;
+    doctorName: string;
+    date: string;
+    startTime: string;
+    bookingReference: string;
+  },
+): OutboundMessage {
   return {
     type: "text",
-    text:
-      `Your appointment at ${params.hospitalName} is confirmed.\n` +
-      `Doctor: ${params.doctorName}\n` +
-      `Date: ${format(parseISO(params.date), "dd MMMM yyyy")}\n` +
-      `Time: ${params.startTime}\n` +
-      `Booking ID: ${params.bookingReference}`,
+    text: renderTemplate(template, {
+      hospitalName: params.hospitalName,
+      doctorName: params.doctorName,
+      date: format(parseISO(params.date), "dd MMMM yyyy"),
+      time: params.startTime,
+      bookingReference: params.bookingReference,
+    }),
   };
 }
 
-export function noUpcomingAppointmentsMessage(): OutboundMessage {
-  return { type: "text", text: "You don't have any upcoming appointments at this hospital. Type \"menu\" to book one." };
+export function noUpcomingAppointmentsMessage(template: string): OutboundMessage {
+  return { type: "text", text: template };
 }
 
 export function appointmentListMessage(
@@ -180,25 +182,35 @@ export function cancelConfirmMessage(): OutboundMessage {
   };
 }
 
-export function cancelledMessage(): OutboundMessage {
-  return { type: "text", text: "Your appointment has been cancelled. Type \"menu\" if you'd like to book a new one." };
+export function cancelledMessage(template: string): OutboundMessage {
+  return { type: "text", text: template };
 }
 
-export function rescheduledMessage(params: {
-  fromDate?: string;
-  fromStartTime?: string;
-  date: string;
-  startTime: string;
-}): OutboundMessage {
-  const to = `${format(parseISO(params.date), "dd MMMM yyyy")} at ${params.startTime}`;
+export function rescheduledMessage(
+  template: string,
+  params: {
+    fromDate?: string;
+    fromStartTime?: string;
+    date: string;
+    startTime: string;
+  },
+): OutboundMessage {
+  const toDate = format(parseISO(params.date), "dd MMMM yyyy");
   if (params.fromDate && params.fromStartTime) {
-    const from = `${format(parseISO(params.fromDate), "dd MMMM yyyy")} at ${params.fromStartTime}`;
+    const fromDate = format(parseISO(params.fromDate), "dd MMMM yyyy");
     return {
       type: "text",
-      text: `Your appointment has been rescheduled.\nFrom: ${from}\nTo: ${to}`,
+      text: renderTemplate(template, {
+        fromDate,
+        fromTime: params.fromStartTime,
+        date: toDate,
+        time: params.startTime,
+      }),
     };
   }
-  return { type: "text", text: `Your appointment has been rescheduled to ${to}.` };
+  // Original date/time wasn't captured (rare) — not a templatable case, a
+  // plain hardcoded fallback is clearer than a half-filled template.
+  return { type: "text", text: `Your appointment has been rescheduled to ${toDate} at ${params.startTime}.` };
 }
 
 export function invalidInputMessage(): OutboundMessage {

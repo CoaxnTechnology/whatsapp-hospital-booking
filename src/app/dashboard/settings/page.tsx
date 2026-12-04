@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRight, MessageCircle, Building2, CalendarDays, ShieldCheck } from "lucide-react";
+import { ArrowRight, MessageCircle, MessageSquareText, Building2, CalendarDays, ShieldCheck } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ToneBadge, type Tone } from "@/components/dashboard/tone-badge";
 import { requireHospitalAdmin } from "@/lib/auth/rbac";
@@ -94,6 +94,20 @@ export default async function HospitalSettingsPage() {
               <p className="text-xs text-muted-foreground">
                 {connected ? `Connected · ${hospital.whatsappAccount?.phoneNumber}` : "Not connected yet"}
               </p>
+            </div>
+            <ArrowRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
+          </Link>
+
+          <Link
+            href="/dashboard/settings/message-templates"
+            className="group flex items-center gap-3 rounded-xl bg-card p-4 ring-1 ring-foreground/10 transition-all hover:-translate-y-0.5 hover:shadow-md hover:ring-primary/30"
+          >
+            <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-blue-500/10 text-blue-600 dark:text-blue-400">
+              <MessageSquareText className="size-4.5" />
+            </span>
+            <div className="flex-1">
+              <p className="text-sm font-medium">Message Wording</p>
+              <p className="text-xs text-muted-foreground">Customize what the WhatsApp bot says to patients</p>
             </div>
             <ArrowRight className="size-4 text-muted-foreground transition-transform group-hover:translate-x-0.5" />
           </Link>

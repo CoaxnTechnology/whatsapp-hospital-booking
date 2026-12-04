@@ -50,6 +50,18 @@ enum DoctorStatus {
   INACTIVE
 }
 
+// The fixed set of WhatsApp bot messages a hospital may re-word themselves.
+// Structural message parts (list rows/buttons built from live data) are not
+// templatable — only these free-text bodies are.
+enum MessageTemplateKey {
+  WELCOME
+  BOOKING_CONFIRMED
+  RESCHEDULED
+  CANCELLED
+  CONTACT_RECEPTION
+  NO_UPCOMING_APPOINTMENTS
+}
+
 enum AppointmentStatus {
   CONFIRMED
   ARRIVED
@@ -109,6 +121,7 @@ model Hospital {
   conversations      WhatsappConversation[]
   messages           WhatsappMessage[]
   statusHistory      AppointmentStatusHistory[]
+  messageTemplates   MessageTemplate[]
 
   @@map("hospitals")
 }
@@ -150,6 +163,24 @@ model WhatsappAccount {
   updatedAt           DateTime                  @updatedAt
 
   @@map("whatsapp_accounts")
+}
+
+// A hospital's own re-wording of one fixed bot message (see
+// MessageTemplateKey). No row for a given key = that hospital hasn't
+// customized it yet, so the conversation engine falls back to the
+// hardcoded default text in src/lib/whatsapp/messages.ts.
+model MessageTemplate {
+  id         String             @id @default(uuid())
+  hospitalId String
+  hospital   Hospital           @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  key        MessageTemplateKey
+  body       String
+  createdAt  DateTime           @default(now())
+  updatedAt  DateTime           @updatedAt
+
+  @@unique([hospitalId, key])
+  @@index([hospitalId])
+  @@map("message_templates")
 }
 
 model WhatsappConversation {

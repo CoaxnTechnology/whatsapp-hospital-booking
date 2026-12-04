@@ -3,6 +3,7 @@ import { withTenant } from "@/lib/db/tenant";
 import { getWhatsappAdapter } from "@/lib/whatsapp/get-adapter";
 import { messageRetryQueue } from "@/lib/queue/queues";
 import { stateHandlers } from "@/lib/whatsapp/states";
+import { getMessageTemplates } from "@/lib/services/message-template.service";
 import type { ConversationData, ConversationState, IncomingMessage, OutboundMessage, StateContext } from "@/lib/whatsapp/types";
 
 const SESSION_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes idle resets the conversation
@@ -74,12 +75,19 @@ export async function handleIncomingMessage(
 
   if (!prepared) return [];
 
+  // A separate top-level call (not nested inside the withTenant above —
+  // Prisma's interactive transactions don't compose that way here) so every
+  // state handler can pull a hospital's customized wording the same way it
+  // already gets hospitalName.
+  const templates = await getMessageTemplates(hospitalId);
+
   const ctx: StateContext = {
     hospitalId,
     hospitalName: prepared.hospitalName,
     patientMobile: incoming.from,
     conversationData: prepared.data,
     incoming,
+    templates,
   };
 
   const handler = stateHandlers[prepared.state] ?? stateHandlers.INITIAL;

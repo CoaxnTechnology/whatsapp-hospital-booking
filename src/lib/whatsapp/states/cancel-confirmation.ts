@@ -2,14 +2,14 @@ import type { StateHandler } from "@/lib/whatsapp/types";
 import { cancelAppointment } from "@/lib/services/appointment.service";
 import { cancelConfirmMessage, cancelledMessage, welcomeMessage } from "@/lib/whatsapp/messages";
 
-export const handleCancelConfirmation: StateHandler = async ({ hospitalId, hospitalName, conversationData, incoming }) => {
+export const handleCancelConfirmation: StateHandler = async ({ hospitalId, hospitalName, conversationData, incoming, templates }) => {
   const { appointmentId } = conversationData;
   if (!appointmentId) {
-    return { nextState: "MAIN_MENU", conversationData: {}, outbound: [welcomeMessage(hospitalName)] };
+    return { nextState: "MAIN_MENU", conversationData: {}, outbound: [welcomeMessage(templates.WELCOME, hospitalName)] };
   }
 
   if (incoming.selectedId === "cancel:no") {
-    return { nextState: "MAIN_MENU", conversationData: {}, outbound: [welcomeMessage(hospitalName)] };
+    return { nextState: "MAIN_MENU", conversationData: {}, outbound: [welcomeMessage(templates.WELCOME, hospitalName)] };
   }
 
   if (incoming.selectedId !== "cancel:yes") {
@@ -18,5 +18,9 @@ export const handleCancelConfirmation: StateHandler = async ({ hospitalId, hospi
 
   await cancelAppointment(hospitalId, appointmentId, { label: "patient" });
   // Auto-continue the chat straight back into the main menu.
-  return { nextState: "MAIN_MENU", conversationData: {}, outbound: [cancelledMessage(), welcomeMessage(hospitalName)] };
+  return {
+    nextState: "MAIN_MENU",
+    conversationData: {},
+    outbound: [cancelledMessage(templates.CANCELLED), welcomeMessage(templates.WELCOME, hospitalName)],
+  };
 };
