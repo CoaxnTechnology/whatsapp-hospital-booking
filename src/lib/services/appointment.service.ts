@@ -6,6 +6,7 @@ import { findOrCreatePatient, findPatientByMobile } from "@/lib/services/patient
 import { carveSlots } from "@/lib/services/slot.service";
 import { zonedTimeToUtc } from "@/lib/timezone";
 import { scheduleAppointmentReminders, cancelAppointmentReminders } from "@/lib/queue/queues";
+import { notifyAppointmentCompleted } from "@/lib/whatsapp/notify";
 
 function slotStartDateTime(date: Date, startTime: string, timezone: string): Date {
   return zonedTimeToUtc(date.toISOString().slice(0, 10), startTime, timezone);
@@ -219,6 +220,7 @@ export async function updateAppointmentStatus(
     const updated = await tx.appointment.update({
       where: { id: appointmentId },
       data: { status: newStatus },
+      include: { doctor: true, patient: true },
     });
 
     await tx.appointmentStatusHistory.create({
@@ -232,14 +234,29 @@ export async function updateAppointmentStatus(
       },
     });
 
-    return updated;
+    const hospital = newStatus === "COMPLETED" ? await tx.hospital.findUniqueOrThrow({ where: { id: hospitalId } }) : null;
+
+    return { updated, hospitalName: hospital?.name };
   });
 
   if (newStatus === "CANCELLED" || newStatus === "COMPLETED" || newStatus === "NO_SHOW") {
     await cancelAppointmentReminders(appointmentId);
   }
 
-  return updated;
+  if (newStatus === "COMPLETED" && updated.hospitalName) {
+    // WhatsApp delivery is best-effort — a failure here shouldn't fail the
+    // status-update action itself (it already succeeded in the DB above).
+    notifyAppointmentCompleted({
+      hospitalId,
+      hospitalName: updated.hospitalName,
+      patientMobile: updated.updated.patient.mobileNumber,
+      doctorName: updated.updated.doctor.name,
+      date: updated.updated.date.toISOString().slice(0, 10),
+      startTime: updated.updated.startTime,
+    }).catch((error) => console.error("Failed to send appointment-completed WhatsApp notification:", error));
+  }
+
+  return updated.updated;
 }
 
 export async function cancelAppointment(

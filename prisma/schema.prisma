@@ -60,6 +60,7 @@ enum MessageTemplateKey {
   CANCELLED
   CONTACT_RECEPTION
   NO_UPCOMING_APPOINTMENTS
+  APPOINTMENT_COMPLETED
 }
 
 enum AppointmentStatus {

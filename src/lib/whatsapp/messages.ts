@@ -153,6 +153,24 @@ export function bookingConfirmedMessage(
   };
 }
 
+/** Sent when staff mark an appointment Completed from the dashboard — not
+ *  part of the turn-based conversation flow, so this is built and sent
+ *  directly by src/lib/whatsapp/notify.ts, not a state handler. */
+export function appointmentCompletedMessage(
+  template: string,
+  params: { hospitalName: string; doctorName: string; date: string; startTime: string },
+): OutboundMessage {
+  return {
+    type: "text",
+    text: renderTemplate(template, {
+      hospitalName: params.hospitalName,
+      doctorName: params.doctorName,
+      date: format(parseISO(params.date), "dd MMMM yyyy"),
+      time: params.startTime,
+    }),
+  };
+}
+
 export function noUpcomingAppointmentsMessage(template: string): OutboundMessage {
   return { type: "text", text: template };
 }

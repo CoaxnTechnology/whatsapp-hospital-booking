@@ -7,6 +7,7 @@ export const messageTemplateKeySchema = z.enum([
   "CANCELLED",
   "CONTACT_RECEPTION",
   "NO_UPCOMING_APPOINTMENTS",
+  "APPOINTMENT_COMPLETED",
 ]);
 
 export const upsertMessageTemplateSchema = z.object({

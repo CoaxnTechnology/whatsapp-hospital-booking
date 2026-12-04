@@ -13,6 +13,8 @@ export const DEFAULT_MESSAGE_TEMPLATES: Record<MessageTemplateKey, string> = {
   CONTACT_RECEPTION:
     'You can reach {{hospitalName}}\'s reception desk directly for anything our bot can\'t help with. Type "menu" any time to come back here.',
   NO_UPCOMING_APPOINTMENTS: 'You don\'t have any upcoming appointments at this hospital. Type "menu" to book one.',
+  APPOINTMENT_COMPLETED:
+    "Your appointment at {{hospitalName}} with {{doctorName}} on {{date}} at {{time}} has been marked completed. Thank you for visiting us!",
 };
 
 export const MESSAGE_TEMPLATE_VARIABLES: Record<MessageTemplateKey, string[]> = {
@@ -22,6 +24,7 @@ export const MESSAGE_TEMPLATE_VARIABLES: Record<MessageTemplateKey, string[]> = 
   CANCELLED: [],
   CONTACT_RECEPTION: ["hospitalName"],
   NO_UPCOMING_APPOINTMENTS: [],
+  APPOINTMENT_COMPLETED: ["hospitalName", "doctorName", "date", "time"],
 };
 
 export const MESSAGE_TEMPLATE_LABELS: Record<MessageTemplateKey, string> = {
@@ -31,6 +34,7 @@ export const MESSAGE_TEMPLATE_LABELS: Record<MessageTemplateKey, string> = {
   CANCELLED: "Cancelled",
   CONTACT_RECEPTION: "Contact reception",
   NO_UPCOMING_APPOINTMENTS: "No upcoming appointments",
+  APPOINTMENT_COMPLETED: "Appointment completed",
 };
 
 const ALL_KEYS = Object.keys(DEFAULT_MESSAGE_TEMPLATES) as MessageTemplateKey[];

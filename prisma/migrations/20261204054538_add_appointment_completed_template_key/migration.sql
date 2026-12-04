@@ -1,0 +1,2 @@
+-- AlterEnum
+ALTER TYPE "MessageTemplateKey" ADD VALUE 'APPOINTMENT_COMPLETED';
