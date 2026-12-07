@@ -70,19 +70,10 @@ export async function setHospitalStatusAction(
 
 export async function recordHospitalPaymentAction(id: string, formData: FormData) {
   const actor = await requireSuperAdmin();
-  const amount = String(formData.get("amount") ?? "").trim();
-  const reference = String(formData.get("paymentReference") ?? "").trim();
   const notes = String(formData.get("notes") ?? "").trim();
-  if (!/^\d{1,8}(\.\d{1,2})?$/.test(amount) || Number(amount) <= 0) {
-    throw new Error("Enter a valid payment amount greater than zero");
-  }
-  if (reference.length > 120 || notes.length > 500) throw new Error("Reference or notes are too long");
+  if (notes.length < 3 || notes.length > 500) throw new Error("Enter a note between 3 and 500 characters");
 
-  await recordHospitalPayment(
-    id,
-    { amount, reference, notes },
-    actor,
-  );
+  await recordHospitalPayment(id, { notes }, actor);
   revalidatePath("/super-admin/hospitals");
   revalidatePath("/super-admin/whatsapp");
   revalidatePath(`/super-admin/hospitals/${id}`);

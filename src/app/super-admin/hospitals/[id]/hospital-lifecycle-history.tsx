@@ -36,8 +36,11 @@ export function HospitalLifecycleHistory({ events }: { events: HospitalLifecycle
               <li key={event.id} className="border-l-2 border-border pl-4">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="font-medium">{EVENT_LABEL[event.type]}</span>
-                  {event.type === "SUBSCRIPTION_PAYMENT_RECORDED" && event.amount && (
-                    <Badge variant="secondary">₹{event.amount.toFixed(2)} · {event.paymentMethod ? METHOD_LABEL[event.paymentMethod] : "Payment"}</Badge>
+                  {event.type === "SUBSCRIPTION_PAYMENT_RECORDED" && (
+                    <Badge variant="secondary">
+                      {event.amount ? `₹${event.amount.toFixed(2)} · ` : ""}
+                      {event.paymentMethod ? METHOD_LABEL[event.paymentMethod] : "Payment"}
+                    </Badge>
                   )}
                   {event.type === "ACCOUNT_STATUS_CHANGED" && event.previousAccountStatus && event.accountStatus && (
                     <Badge variant="outline">{event.previousAccountStatus} → {event.accountStatus}</Badge>

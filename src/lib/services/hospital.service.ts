@@ -134,7 +134,7 @@ function addOneMonth(date: Date) {
 /** Records a real cash payment and starts or extends a one-month subscription. */
 export async function recordHospitalPayment(
   id: string,
-  payment: { amount: string; reference?: string; notes?: string },
+  payment: { notes: string },
   actor: SuperAdminActor,
 ) {
   const now = new Date();
@@ -155,11 +155,8 @@ export async function recordHospitalPayment(
         type: "SUBSCRIPTION_PAYMENT_RECORDED",
         previousSubscriptionStatus: hospital.subscriptionStatus,
         subscriptionStatus: "ACTIVE",
-        amount: payment.amount,
-        currency: "INR",
         paymentMethod: "CASH",
-        paymentReference: payment.reference || null,
-        reason: payment.notes || null,
+        reason: payment.notes,
         periodStartedAt,
         periodEndsAt,
         ...actorSnapshot(actor),

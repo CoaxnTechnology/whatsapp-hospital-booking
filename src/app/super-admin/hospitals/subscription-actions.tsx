@@ -4,7 +4,6 @@ import { useState, useTransition, type FormEvent } from "react";
 import { toast } from "sonner";
 import { CreditCard, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import {
   AlertDialog,
@@ -84,22 +83,12 @@ export function SubscriptionActions({
             <AlertDialogHeader>
               <AlertDialogTitle>{subscriptionStatus === "TRIAL" ? "Record cash payment and start subscription" : "Record cash payment and renew subscription"}</AlertDialogTitle>
               <AlertDialogDescription>
-                Enter cash payment already received. This records the payment and starts or extends the subscription by one calendar month. It does not charge the hospital or reactivate a suspended/deactivated account.
+                Confirm cash payment already received. This starts or extends the subscription by one calendar month. It does not charge the hospital or reactivate a suspended/deactivated account.
               </AlertDialogDescription>
             </AlertDialogHeader>
-            <div className="my-4 grid gap-3">
-              <div className="grid gap-1.5">
-                <label htmlFor="payment-amount" className="text-sm font-medium">Amount received in cash (INR)</label>
-                <Input id="payment-amount" name="amount" type="number" min="0.01" max="99999999.99" step="0.01" required placeholder="e.g. 2500.00" />
-              </div>
-              <div className="grid gap-1.5">
-                <label htmlFor="payment-reference" className="text-sm font-medium">Receipt / reference (optional)</label>
-                <Input id="payment-reference" name="paymentReference" maxLength={120} placeholder="Receipt number, if any" />
-              </div>
-              <div className="grid gap-1.5">
-                <label htmlFor="payment-notes" className="text-sm font-medium">Notes (optional)</label>
-                <Textarea id="payment-notes" name="notes" maxLength={500} rows={2} placeholder="Any useful payment or renewal details" />
-              </div>
+            <div className="my-4 space-y-1.5">
+              <label htmlFor="payment-notes" className="text-sm font-medium">Note (required)</label>
+              <Textarea id="payment-notes" name="notes" required minLength={3} maxLength={500} rows={3} placeholder="For example: received ₹2500 cash from reception for December renewal" />
             </div>
             <AlertDialogFooter>
               <AlertDialogCancel type="button" disabled={pending}>Cancel</AlertDialogCancel>
