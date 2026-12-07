@@ -18,6 +18,7 @@ export const hospitalWithAdminSchema = hospitalSchema.extend({
   adminName: nameSchema,
   adminEmail: z.string().email("Enter a valid email"),
   adminPassword: z.string().min(8, "Password must be at least 8 characters"),
+  trialDays: z.coerce.number().int().min(1, "Must be at least 1 day").max(365, "Keep it under a year"),
 });
 
 export type HospitalWithAdminInput = z.infer<typeof hospitalWithAdminSchema>;

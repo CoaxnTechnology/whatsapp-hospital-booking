@@ -6,6 +6,9 @@ import {
   createHospitalWithAdmin,
   updateHospital,
   setHospitalStatus,
+  startHospitalSubscription,
+  renewHospitalSubscription,
+  markHospitalSubscriptionExpired,
 } from "@/lib/services/hospital.service";
 import { hospitalWithAdminSchema, hospitalSchema } from "@/lib/validation/hospital.schema";
 
@@ -54,6 +57,27 @@ export async function updateHospitalAction(id: string, _prev: ActionState, formD
 export async function setHospitalStatusAction(id: string, status: "ACTIVE" | "SUSPENDED" | "DEACTIVATED") {
   await requireSuperAdmin();
   await setHospitalStatus(id, status);
+  revalidatePath("/super-admin/hospitals");
+  revalidatePath(`/super-admin/hospitals/${id}`);
+}
+
+export async function startHospitalSubscriptionAction(id: string) {
+  await requireSuperAdmin();
+  await startHospitalSubscription(id);
+  revalidatePath("/super-admin/hospitals");
+  revalidatePath(`/super-admin/hospitals/${id}`);
+}
+
+export async function renewHospitalSubscriptionAction(id: string) {
+  await requireSuperAdmin();
+  await renewHospitalSubscription(id);
+  revalidatePath("/super-admin/hospitals");
+  revalidatePath(`/super-admin/hospitals/${id}`);
+}
+
+export async function markHospitalSubscriptionExpiredAction(id: string) {
+  await requireSuperAdmin();
+  await markHospitalSubscriptionExpired(id);
   revalidatePath("/super-admin/hospitals");
   revalidatePath(`/super-admin/hospitals/${id}`);
 }

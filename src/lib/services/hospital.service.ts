@@ -27,6 +27,9 @@ export async function createHospitalWithAdmin(input: HospitalWithAdminInput) {
   // User rows ARE tenant-scoped (RLS), and the hospital doesn't exist yet,
   // so this one-time bootstrap (hospital + its first admin user) is an
   // audited bypass call site, not the normal path for creating hospital users.
+  const trialEndsAt = new Date();
+  trialEndsAt.setUTCDate(trialEndsAt.getUTCDate() + input.trialDays);
+
   return withSuperAdminBypass((tx) =>
     tx.hospital.create({
       data: {
@@ -37,6 +40,8 @@ export async function createHospitalWithAdmin(input: HospitalWithAdminInput) {
         phone: input.phone || null,
         logoUrl: input.logoUrl || null,
         timezone: input.timezone,
+        subscriptionStatus: "TRIAL",
+        trialEndsAt,
         users: {
           create: {
             name: input.adminName,
@@ -68,6 +73,39 @@ export async function updateHospital(id: string, input: HospitalInput) {
 
 export async function setHospitalStatus(id: string, status: "ACTIVE" | "SUSPENDED" | "DEACTIVATED") {
   return prisma.hospital.update({ where: { id }, data: { status } });
+}
+
+const SUBSCRIPTION_PERIOD_DAYS = 30;
+
+/** Trial → first paid period, starting now (not from the trial's end date,
+ *  so Super Admin can start billing immediately even mid-trial). */
+export async function startHospitalSubscription(id: string) {
+  const subscriptionEndsAt = new Date();
+  subscriptionEndsAt.setUTCDate(subscriptionEndsAt.getUTCDate() + SUBSCRIPTION_PERIOD_DAYS);
+  return prisma.hospital.update({
+    where: { id },
+    data: { subscriptionStatus: "ACTIVE", subscriptionEndsAt },
+  });
+}
+
+/** Super Admin confirms a cash payment was received — extends one more
+ *  month from whichever is later: the current period's end, or today (so a
+ *  lapsed/expired hospital renewing doesn't get backdated days). */
+export async function renewHospitalSubscription(id: string) {
+  const hospital = await prisma.hospital.findUniqueOrThrow({ where: { id } });
+  const now = new Date();
+  const base = hospital.subscriptionEndsAt && hospital.subscriptionEndsAt > now ? hospital.subscriptionEndsAt : now;
+  const subscriptionEndsAt = new Date(base);
+  subscriptionEndsAt.setUTCDate(subscriptionEndsAt.getUTCDate() + SUBSCRIPTION_PERIOD_DAYS);
+  return prisma.hospital.update({
+    where: { id },
+    data: { subscriptionStatus: "ACTIVE", subscriptionEndsAt },
+  });
+}
+
+/** Super Admin confirms payment was NOT received for the period that just lapsed. */
+export async function markHospitalSubscriptionExpired(id: string) {
+  return prisma.hospital.update({ where: { id }, data: { subscriptionStatus: "EXPIRED" } });
 }
 
 export async function getPlatformMetrics() {

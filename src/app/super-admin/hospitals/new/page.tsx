@@ -4,7 +4,8 @@ import { useActionState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Building2, Clock, Info, Loader2, Mail, MapPin, Phone, User } from "lucide-react";
+import type { z } from "zod";
+import { Building2, CalendarClock, Clock, Info, Loader2, Mail, MapPin, Phone, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FormField } from "@/components/ui/form-field";
 import { PasswordField } from "@/components/ui/password-field";
@@ -21,10 +22,10 @@ export default function NewHospitalPage() {
     register,
     handleSubmit,
     formState: { errors },
-  } = useForm<HospitalWithAdminInput>({
+  } = useForm<z.input<typeof hospitalWithAdminSchema>, unknown, HospitalWithAdminInput>({
     resolver: zodResolver(hospitalWithAdminSchema),
     mode: "onTouched",
-    defaultValues: { timezone: "Asia/Kolkata" },
+    defaultValues: { timezone: "Asia/Kolkata", trialDays: 14 },
   });
 
   useEffect(() => {
@@ -83,6 +84,13 @@ export default function NewHospitalPage() {
               icon={<Clock className="size-4" />}
               error={errors.timezone?.message}
               {...register("timezone")}
+            />
+            <FormField
+              label="Trial period (days)"
+              icon={<CalendarClock className="size-4" />}
+              type="number"
+              error={errors.trialDays?.message}
+              {...register("trialDays")}
             />
 
             <div className="space-y-4 border-t pt-4">

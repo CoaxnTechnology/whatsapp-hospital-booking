@@ -14,6 +14,13 @@ const statusTone: Record<string, Tone> = {
   DEACTIVATED: "rose",
 };
 
+const subscriptionTone: Record<string, Tone> = {
+  TRIAL: "blue",
+  ACTIVE: "green",
+  EXPIRED: "rose",
+  SUSPENDED: "rose",
+};
+
 const PAGE_SIZE = 20;
 
 export default async function HospitalsPage({
@@ -60,6 +67,7 @@ export default async function HospitalsPage({
               <TableHead>Doctors</TableHead>
               <TableHead>Appointments</TableHead>
               <TableHead>WhatsApp</TableHead>
+              <TableHead>Subscription</TableHead>
               <TableHead>Status</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
@@ -101,6 +109,9 @@ export default async function HospitalsPage({
                   </ToneBadge>
                 </TableCell>
                 <TableCell>
+                  <ToneBadge tone={subscriptionTone[h.subscriptionStatus] ?? "slate"}>{h.subscriptionStatus}</ToneBadge>
+                </TableCell>
+                <TableCell>
                   <ToneBadge tone={statusTone[h.status]}>{h.status}</ToneBadge>
                 </TableCell>
                 <TableCell className="text-right">
@@ -110,7 +121,7 @@ export default async function HospitalsPage({
             ))}
             {hospitals.length === 0 && (
               <TableRow>
-                <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
+                <TableCell colSpan={8} className="h-24 text-center text-muted-foreground">
                   No hospitals yet.
                 </TableCell>
               </TableRow>

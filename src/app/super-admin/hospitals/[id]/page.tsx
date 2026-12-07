@@ -1,10 +1,11 @@
 import { notFound } from "next/navigation";
-import { CalendarDays, MessageCircle, ShieldCheck } from "lucide-react";
+import { CalendarDays, MessageCircle, ShieldCheck, Clock3 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ToneBadge, type Tone } from "@/components/dashboard/tone-badge";
 import { getHospitalById } from "@/lib/services/hospital.service";
 import { EditHospitalForm } from "./edit-hospital-form";
 import { HospitalStatusActions } from "../hospital-status-actions";
+import { SubscriptionActions } from "../subscription-actions";
 
 const statusTone: Record<string, Tone> = {
   ACTIVE: "green",
@@ -15,8 +16,16 @@ const statusTone: Record<string, Tone> = {
 const subscriptionTone: Record<string, Tone> = {
   TRIAL: "blue",
   ACTIVE: "green",
+  EXPIRED: "rose",
   SUSPENDED: "rose",
 };
+
+function formatRelativeDays(date: Date): string {
+  const days = Math.ceil((date.getTime() - Date.now()) / 86_400_000);
+  if (days > 0) return `${days} day${days === 1 ? "" : "s"} left`;
+  if (days === 0) return "today";
+  return `${Math.abs(days)} day${Math.abs(days) === 1 ? "" : "s"} overdue`;
+}
 
 export default async function HospitalDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -66,6 +75,30 @@ export default async function HospitalDetailPage({ params }: { params: Promise<{
                   {hospital.subscriptionStatus}
                 </ToneBadge>
               </div>
+              {hospital.subscriptionStatus === "TRIAL" && hospital.trialEndsAt && (
+                <div className="flex items-center justify-between">
+                  <span className="flex items-center gap-2 text-muted-foreground">
+                    <Clock3 className="size-4" />
+                    Trial ends
+                  </span>
+                  <span className="font-medium">
+                    {new Date(hospital.trialEndsAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}{" "}
+                    <span className="text-muted-foreground">({formatRelativeDays(new Date(hospital.trialEndsAt))})</span>
+                  </span>
+                </div>
+              )}
+              {hospital.subscriptionStatus !== "TRIAL" && hospital.subscriptionEndsAt && (
+                <div className="flex items-center justify-between">
+                  <span className="flex items-center gap-2 text-muted-foreground">
+                    <Clock3 className="size-4" />
+                    {hospital.subscriptionStatus === "ACTIVE" ? "Renews/expires" : "Period ended"}
+                  </span>
+                  <span className="font-medium">
+                    {new Date(hospital.subscriptionEndsAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}{" "}
+                    <span className="text-muted-foreground">({formatRelativeDays(new Date(hospital.subscriptionEndsAt))})</span>
+                  </span>
+                </div>
+              )}
               <div className="flex items-center justify-between">
                 <span className="flex items-center gap-2 text-muted-foreground">
                   <CalendarDays className="size-4" />
@@ -74,6 +107,9 @@ export default async function HospitalDetailPage({ params }: { params: Promise<{
                 <span className="font-medium">
                   {new Date(hospital.createdAt).toLocaleDateString(undefined, { month: "short", year: "numeric" })}
                 </span>
+              </div>
+              <div className="border-t pt-4">
+                <SubscriptionActions hospitalId={hospital.id} subscriptionStatus={hospital.subscriptionStatus} />
               </div>
             </CardContent>
           </Card>
