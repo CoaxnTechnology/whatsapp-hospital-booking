@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { Plus, Building2 } from "lucide-react";
+import { Plus, Building2, Mail, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ToneBadge, type Tone } from "@/components/dashboard/tone-badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { listHospitalsPaginated } from "@/lib/services/hospital.service";
 import { Pagination } from "@/components/ui/pagination";
+import { AutoRefresh } from "@/components/dashboard/auto-refresh";
 import { HospitalStatusActions } from "./hospital-status-actions";
 
 const statusTone: Record<string, Tone> = {
@@ -26,67 +27,97 @@ export default async function HospitalsPage({
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Hospitals</h1>
-          <p className="text-sm text-muted-foreground">
-            {total} hospital{total === 1 ? "" : "s"} on the platform
-          </p>
+      <AutoRefresh intervalMs={20000} />
+      <div className="flex items-center justify-between gap-4 rounded-xl bg-gradient-to-br from-primary/10 via-primary/5 to-transparent p-5">
+        <div className="flex items-center gap-3">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
+            <Building2 className="size-5" />
+          </span>
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight">Hospitals</h1>
+            <p className="text-sm text-muted-foreground">
+              {total} hospital{total === 1 ? "" : "s"} on the platform
+            </p>
+          </div>
         </div>
-        <Button render={<Link href="/super-admin/hospitals/new"><Plus className="size-4" />Add Hospital</Link>} />
+        <Button
+          size="lg"
+          render={
+            <Link href="/super-admin/hospitals/new">
+              <Plus className="size-4" />
+              Add Hospital
+            </Link>
+          }
+        />
       </div>
 
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Name</TableHead>
-            <TableHead>Contact</TableHead>
-            <TableHead>Doctors</TableHead>
-            <TableHead>Appointments</TableHead>
-            <TableHead>WhatsApp</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead className="text-right">Actions</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {hospitals.map((h) => (
-            <TableRow key={h.id}>
-              <TableCell className="font-medium">
-                <Link
-                  href={`/super-admin/hospitals/${h.id}`}
-                  className="flex items-center gap-2 hover:text-primary hover:underline"
-                >
-                  <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                    <Building2 className="size-3.5" />
-                  </span>
-                  {h.name}
-                </Link>
-              </TableCell>
-              <TableCell className="text-muted-foreground">{h.email ?? h.phone ?? "—"}</TableCell>
-              <TableCell>{h._count.doctors}</TableCell>
-              <TableCell>{h._count.appointments}</TableCell>
-              <TableCell>
-                <ToneBadge tone={h.whatsappAccount?.status === "CONNECTED" ? "green" : "slate"}>
-                  {h.whatsappAccount?.status ?? "NOT_CONNECTED"}
-                </ToneBadge>
-              </TableCell>
-              <TableCell>
-                <ToneBadge tone={statusTone[h.status]}>{h.status}</ToneBadge>
-              </TableCell>
-              <TableCell className="text-right">
-                <HospitalStatusActions hospitalId={h.id} currentStatus={h.status} />
-              </TableCell>
-            </TableRow>
-          ))}
-          {hospitals.length === 0 && (
+      <div className="overflow-hidden rounded-xl border">
+        <Table>
+          <TableHeader>
             <TableRow>
-              <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
-                No hospitals yet.
-              </TableCell>
+              <TableHead>Hospital</TableHead>
+              <TableHead>Contact</TableHead>
+              <TableHead>Doctors</TableHead>
+              <TableHead>Appointments</TableHead>
+              <TableHead>WhatsApp</TableHead>
+              <TableHead>Status</TableHead>
+              <TableHead className="text-right">Actions</TableHead>
             </TableRow>
-          )}
-        </TableBody>
-      </Table>
+          </TableHeader>
+          <TableBody>
+            {hospitals.map((h) => (
+              <TableRow key={h.id}>
+                <TableCell className="font-medium">
+                  <Link
+                    href={`/super-admin/hospitals/${h.id}`}
+                    className="flex items-center gap-2 hover:text-primary hover:underline"
+                  >
+                    <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
+                      <Building2 className="size-3.5" />
+                    </span>
+                    {h.name}
+                  </Link>
+                </TableCell>
+                <TableCell className="text-muted-foreground">
+                  {h.email ? (
+                    <span className="flex items-center gap-1.5">
+                      <Mail className="size-3.5 shrink-0" />
+                      {h.email}
+                    </span>
+                  ) : h.phone ? (
+                    <span className="flex items-center gap-1.5">
+                      <Phone className="size-3.5 shrink-0" />
+                      {h.phone}
+                    </span>
+                  ) : (
+                    "—"
+                  )}
+                </TableCell>
+                <TableCell>{h._count.doctors}</TableCell>
+                <TableCell>{h._count.appointments}</TableCell>
+                <TableCell>
+                  <ToneBadge tone={h.whatsappAccount?.status === "CONNECTED" ? "green" : "slate"}>
+                    {h.whatsappAccount?.status ?? "NOT_CONNECTED"}
+                  </ToneBadge>
+                </TableCell>
+                <TableCell>
+                  <ToneBadge tone={statusTone[h.status]}>{h.status}</ToneBadge>
+                </TableCell>
+                <TableCell className="text-right">
+                  <HospitalStatusActions hospitalId={h.id} currentStatus={h.status} />
+                </TableCell>
+              </TableRow>
+            ))}
+            {hospitals.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
+                  No hospitals yet.
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </div>
 
       <Pagination page={page} pageSize={PAGE_SIZE} total={total} />
     </div>
