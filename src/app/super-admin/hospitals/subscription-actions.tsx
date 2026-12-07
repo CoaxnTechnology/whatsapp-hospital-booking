@@ -77,10 +77,12 @@ export function SubscriptionActions({
       <AlertDialog open={expireConfirmOpen} onOpenChange={setExpireConfirmOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Mark this hospital&apos;s subscription expired?</AlertDialogTitle>
+            <AlertDialogTitle>Expire this hospital&apos;s subscription?</AlertDialogTitle>
             <AlertDialogDescription>
-              Use this when the payment for the current period wasn&apos;t received. This doesn&apos;t change the
-              hospital&apos;s account status (staff can still log in) — it only flags the subscription itself.
+              Staff dashboard access and WhatsApp booking, rescheduling, and cancellation will be blocked. Patients
+              who message the hospital will receive a service-unavailable notice. After payment, renew the
+              subscription; if the hospital is also suspended or deactivated, set its account status to Active
+              separately.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -88,7 +90,7 @@ export function SubscriptionActions({
             <AlertDialogAction
               onClick={() => run(() => markHospitalSubscriptionExpiredAction(hospitalId), "Marked expired")}
             >
-              Yes, mark expired
+              Expire subscription
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
