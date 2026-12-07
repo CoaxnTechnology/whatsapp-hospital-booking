@@ -9,12 +9,24 @@ import {
   MessageCircle,
 } from "lucide-react";
 import { auth } from "@/lib/auth/auth";
+import { prisma } from "@/lib/db/prisma";
+import { isHospitalOperational } from "@/lib/services/hospital-access";
 import { AppShell, type NavItem } from "@/components/layout/app-shell";
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const session = await auth();
   if (!session?.user) redirect("/login");
   if (session.user.role === "SUPER_ADMIN") redirect("/super-admin");
+
+  const hospital = session.user.hospitalId
+    ? await prisma.hospital.findUnique({
+        where: { id: session.user.hospitalId },
+        select: { status: true, subscriptionStatus: true, trialEndsAt: true, subscriptionEndsAt: true },
+      })
+    : null;
+  if (!hospital || !isHospitalOperational(hospital)) {
+    return <main className="mx-auto max-w-xl p-8 text-center">Hospital account is suspended or its subscription has expired. Please contact the Super Admin.</main>;
+  }
 
   const isAdmin = session.user.role === "HOSPITAL_ADMIN";
 

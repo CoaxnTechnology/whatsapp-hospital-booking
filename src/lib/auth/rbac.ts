@@ -1,4 +1,6 @@
 import { auth } from "@/lib/auth/auth";
+import { prisma } from "@/lib/db/prisma";
+import { isHospitalOperational } from "@/lib/services/hospital-access";
 import type { UserRole } from "@/generated/prisma/enums";
 
 export class UnauthorizedError extends Error {
@@ -25,6 +27,15 @@ export async function requireRole(...roles: UserRole[]) {
   const session = await auth();
   if (!session?.user) throw new UnauthorizedError();
   if (!roles.includes(session.user.role)) throw new ForbiddenError();
+  if ((session.user.role === "HOSPITAL_ADMIN" || session.user.role === "RECEPTIONIST") && session.user.hospitalId) {
+    const hospital = await prisma.hospital.findUnique({
+      where: { id: session.user.hospitalId },
+      select: { status: true, subscriptionStatus: true, trialEndsAt: true, subscriptionEndsAt: true },
+    });
+    if (!hospital || !isHospitalOperational(hospital)) {
+      throw new ForbiddenError("Hospital access is suspended or its subscription has expired");
+    }
+  }
   return session.user;
 }
 

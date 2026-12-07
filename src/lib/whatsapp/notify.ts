@@ -3,6 +3,8 @@ import { withTenant } from "@/lib/db/tenant";
 import { getWhatsappAdapter } from "@/lib/whatsapp/get-adapter";
 import { messageRetryQueue } from "@/lib/queue/queues";
 import { getMessageTemplates } from "@/lib/services/message-template.service";
+import { prisma } from "@/lib/db/prisma";
+import { isHospitalOperational } from "@/lib/services/hospital-access";
 import { appointmentCompletedMessage, rescheduledMessage, cancelledMessage } from "@/lib/whatsapp/messages";
 import type { OutboundMessage } from "@/lib/whatsapp/types";
 
@@ -12,6 +14,12 @@ import type { OutboundMessage } from "@/lib/whatsapp/types";
  * instead of the turn-based conversation engine / state machine.
  */
 async function sendAdHocNotification(hospitalId: string, patientMobile: string, message: OutboundMessage) {
+  const hospital = await prisma.hospital.findUnique({
+    where: { id: hospitalId },
+    select: { status: true, subscriptionStatus: true, trialEndsAt: true, subscriptionEndsAt: true },
+  });
+  if (!hospital || !isHospitalOperational(hospital)) return;
+
   // Log it against the patient's conversation if one already exists, so it
   // shows up in their WhatsApp history — but don't create one just for this;
   // an ad-hoc notification isn't a conversation turn.

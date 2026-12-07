@@ -5,6 +5,7 @@ import { messageRetryQueue } from "@/lib/queue/queues";
 import { stateHandlers } from "@/lib/whatsapp/states";
 import { getMessageTemplates } from "@/lib/services/message-template.service";
 import { listCustomMenuItems } from "@/lib/services/custom-menu-item.service";
+import { HOSPITAL_UNAVAILABLE_MESSAGE, isHospitalOperational } from "@/lib/services/hospital-access";
 import type { ConversationData, ConversationState, IncomingMessage, OutboundMessage, StateContext } from "@/lib/whatsapp/types";
 
 const SESSION_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes idle resets the conversation
@@ -71,7 +72,13 @@ export async function handleIncomingMessage(
       data = {};
     }
 
-    return { conversationId: conversation.id, hospitalName: hospital.name, state, data };
+    return {
+      conversationId: conversation.id,
+      hospitalName: hospital.name,
+      state,
+      data,
+      blocked: !isHospitalOperational(hospital),
+    };
   });
 
   if (!prepared) return [];
@@ -101,7 +108,13 @@ export async function handleIncomingMessage(
   };
 
   const handler = stateHandlers[prepared.state] ?? stateHandlers.INITIAL;
-  const result = await handler(ctx);
+  const result = prepared.blocked
+    ? {
+        nextState: "INITIAL" as ConversationState,
+        conversationData: {} as ConversationData,
+        outbound: [{ type: "text" as const, text: HOSPITAL_UNAVAILABLE_MESSAGE }],
+      }
+    : await handler(ctx);
 
   await withTenant(hospitalId, async (tx) => {
     await tx.whatsappConversation.update({

@@ -4,6 +4,7 @@ import type { ReminderJobData } from "@/lib/queue/queues";
 import { withTenant } from "@/lib/db/tenant";
 import { getWhatsappAdapter } from "@/lib/whatsapp/get-adapter";
 import { format, parseISO } from "date-fns";
+import { isHospitalOperational } from "@/lib/services/hospital-access";
 
 export const reminderWorker = new Worker<ReminderJobData>(
   "appointment-reminders",
@@ -17,6 +18,7 @@ export const reminderWorker = new Worker<ReminderJobData>(
       }),
     );
     if (!appointment) return; // cancelled/rescheduled/completed since being queued
+    if (!isHospitalOperational(appointment.hospital)) return; // billing/account was blocked after the reminder was queued
 
     const whenLabel = label === "24h" ? "tomorrow" : "in 2 hours";
     const adapter = getWhatsappAdapter();

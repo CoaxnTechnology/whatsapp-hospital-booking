@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import { withSuperAdminBypass } from "@/lib/db/tenant";
 import { loginSchema } from "@/lib/validation/auth.schema";
 import { authConfig } from "@/lib/auth/auth.config";
+import { isHospitalOperational } from "@/lib/services/hospital-access";
 
 export const { handlers, auth, signIn, signOut } = NextAuth({
   ...authConfig,
@@ -30,7 +31,7 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
         );
 
         if (!user || user.status !== "ACTIVE") return null;
-        if (user.hospital && user.hospital.status !== "ACTIVE") return null;
+        if (user.role !== "SUPER_ADMIN" && (!user.hospital || !isHospitalOperational(user.hospital))) return null;
 
         const passwordMatches = await bcrypt.compare(password, user.passwordHash);
         if (!passwordMatches) return null;
