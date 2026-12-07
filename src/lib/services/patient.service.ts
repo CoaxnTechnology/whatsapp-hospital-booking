@@ -1,5 +1,6 @@
 import type { Prisma } from "@/generated/prisma/client";
 import { withTenant } from "@/lib/db/tenant";
+import type { PatientInput } from "@/lib/validation/patient.schema";
 
 type TenantClient = Prisma.TransactionClient;
 
@@ -86,4 +87,23 @@ export async function getPatientWithAppointments(hospitalId: string, patientId: 
 
 export async function findPatientByMobile(tx: TenantClient, hospitalId: string, mobileNumber: string) {
   return tx.patient.findUnique({ where: { hospitalId_mobileNumber: { hospitalId, mobileNumber } } });
+}
+
+export async function updatePatient(hospitalId: string, patientId: string, input: PatientInput) {
+  return withTenant(hospitalId, async (tx) => {
+    const conflict = await tx.patient.findFirst({
+      where: { hospitalId, mobileNumber: input.mobileNumber, NOT: { id: patientId } },
+    });
+    if (conflict) throw new Error("Another patient already uses this mobile number");
+
+    return tx.patient.update({
+      where: { id: patientId },
+      data: {
+        name: input.name,
+        mobileNumber: input.mobileNumber,
+        age: input.age ?? null,
+        gender: input.gender || null,
+      },
+    });
+  });
 }
