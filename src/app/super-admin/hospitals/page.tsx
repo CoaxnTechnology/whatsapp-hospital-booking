@@ -7,6 +7,7 @@ import { listHospitalsPaginated } from "@/lib/services/hospital.service";
 import { Pagination } from "@/components/ui/pagination";
 import { AutoRefresh } from "@/components/dashboard/auto-refresh";
 import { HospitalStatusActions } from "./hospital-status-actions";
+import { getEffectiveSubscriptionStatus, isHospitalOperational } from "@/lib/services/hospital-access";
 
 const statusTone: Record<string, Tone> = {
   ACTIVE: "green",
@@ -23,6 +24,15 @@ const subscriptionTone: Record<string, Tone> = {
 
 const PAGE_SIZE = 20;
 
+function formatRelativeDays(date: Date | null) {
+  if (!date) return null;
+  const days = Math.ceil((date.getTime() - Date.now()) / 86_400_000);
+  if (days > 0) return `${days} day${days === 1 ? "" : "s"} left`;
+  if (days === 0) return "due today";
+  const overdue = Math.abs(days);
+  return `${overdue} day${overdue === 1 ? "" : "s"} overdue`;
+}
+
 export default async function HospitalsPage({
   searchParams,
 }: {
@@ -30,7 +40,13 @@ export default async function HospitalsPage({
 }) {
   const { page: pageParam } = await searchParams;
   const page = Math.max(1, Number(pageParam) || 1);
-  const { items: hospitals, total } = await listHospitalsPaginated({ page, pageSize: PAGE_SIZE });
+  const { items: hospitalRows, total } = await listHospitalsPaginated({ page, pageSize: PAGE_SIZE });
+  const hospitals = hospitalRows.map((hospital) => ({
+    ...hospital,
+    effectiveSubscriptionStatus: getEffectiveSubscriptionStatus(hospital),
+    accessOperational: isHospitalOperational(hospital),
+    periodEndAt: hospital.subscriptionStatus === "TRIAL" ? hospital.trialEndsAt : hospital.subscriptionEndsAt,
+  }));
 
   return (
     <div className="space-y-6">
@@ -68,7 +84,9 @@ export default async function HospitalsPage({
               <TableHead>Appointments</TableHead>
               <TableHead>WhatsApp</TableHead>
               <TableHead>Subscription</TableHead>
+              <TableHead>Period ends</TableHead>
               <TableHead>Status</TableHead>
+              <TableHead>Service access</TableHead>
               <TableHead className="text-right">Actions</TableHead>
             </TableRow>
           </TableHeader>
@@ -109,10 +127,23 @@ export default async function HospitalsPage({
                   </ToneBadge>
                 </TableCell>
                 <TableCell>
-                  <ToneBadge tone={subscriptionTone[h.subscriptionStatus] ?? "slate"}>{h.subscriptionStatus}</ToneBadge>
+                  <ToneBadge tone={subscriptionTone[h.effectiveSubscriptionStatus] ?? "slate"}>
+                    {h.effectiveSubscriptionStatus}{h.effectiveSubscriptionStatus === "EXPIRED" && h.subscriptionStatus !== "EXPIRED" ? " · DATE PASSED" : ""}
+                  </ToneBadge>
+                </TableCell>
+                <TableCell className="text-sm text-muted-foreground">
+                  {h.periodEndAt
+                    ? <>
+                        {h.periodEndAt.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}
+                        <span className="ml-1">({formatRelativeDays(h.periodEndAt)})</span>
+                      </>
+                    : "—"}
                 </TableCell>
                 <TableCell>
                   <ToneBadge tone={statusTone[h.status]}>{h.status}</ToneBadge>
+                </TableCell>
+                <TableCell>
+                  <ToneBadge tone={h.accessOperational ? "green" : "rose"}>{h.accessOperational ? "AVAILABLE" : "BLOCKED"}</ToneBadge>
                 </TableCell>
                 <TableCell className="text-right">
                   <HospitalStatusActions hospitalId={h.id} currentStatus={h.status} />
@@ -121,7 +152,7 @@ export default async function HospitalsPage({
             ))}
             {hospitals.length === 0 && (
               <TableRow>
-                <TableCell colSpan={8} className="h-24 text-center text-muted-foreground">
+                <TableCell colSpan={10} className="h-24 text-center text-muted-foreground">
                   No hospitals yet.
                 </TableCell>
               </TableRow>

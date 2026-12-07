@@ -39,6 +39,20 @@ enum SubscriptionStatus {
   SUSPENDED
 }
 
+enum HospitalLifecycleEventType {
+  SUBSCRIPTION_PAYMENT_RECORDED
+  SUBSCRIPTION_EXPIRED
+  ACCOUNT_STATUS_CHANGED
+}
+
+enum PaymentMethod {
+  CASH
+  UPI
+  BANK_TRANSFER
+  CARD
+  OTHER
+}
+
 enum WhatsappConnectionStatus {
   NOT_CONNECTED
   TEST_MODE
@@ -142,6 +156,7 @@ model Hospital {
   statusHistory      AppointmentStatusHistory[]
   messageTemplates   MessageTemplate[]
   customMenuItems    CustomMenuItem[]
+  lifecycleEvents    HospitalLifecycleEvent[]
 
   @@map("hospitals")
 }
@@ -159,9 +174,37 @@ model User {
   updatedAt    DateTime   @updatedAt
 
   statusChanges AppointmentStatusHistory[] @relation("ChangedByUser")
+  hospitalLifecycleEvents HospitalLifecycleEvent[] @relation("HospitalLifecycleEventActor")
 
   @@index([hospitalId])
   @@map("users")
+}
+
+// Super Admin audit trail for manual billing and account access decisions.
+model HospitalLifecycleEvent {
+  id                         String                       @id @default(uuid())
+  hospitalId                 String
+  hospital                   Hospital                     @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  type                       HospitalLifecycleEventType
+  previousAccountStatus      HospitalStatus?
+  accountStatus              HospitalStatus?
+  previousSubscriptionStatus SubscriptionStatus?
+  subscriptionStatus         SubscriptionStatus?
+  reason                     String?
+  amount                     Decimal?                     @db.Decimal(10, 2)
+  currency                   String                       @default("INR")
+  paymentMethod              PaymentMethod?
+  paymentReference           String?
+  periodStartedAt            DateTime?
+  periodEndsAt               DateTime?
+  actorUserId                String?
+  actorUser                  User?                        @relation("HospitalLifecycleEventActor", fields: [actorUserId], references: [id], onDelete: SetNull)
+  actorName                  String
+  actorEmail                 String
+  createdAt                  DateTime                     @default(now())
+
+  @@index([hospitalId, createdAt])
+  @@map("hospital_lifecycle_events")
 }
 
 // ---------------------------------------------------------------------------

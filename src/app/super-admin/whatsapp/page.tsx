@@ -3,15 +3,21 @@ import { ToneBadge } from "@/components/dashboard/tone-badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { listWhatsappConnections } from "@/lib/services/hospital.service";
 import { AutoRefresh } from "@/components/dashboard/auto-refresh";
+import { getEffectiveSubscriptionStatus } from "@/lib/services/hospital-access";
 
 const SUBSCRIPTION_TONE = {
   TRIAL: "blue",
   ACTIVE: "green",
+  EXPIRED: "rose",
   SUSPENDED: "rose",
 } as const;
 
 export default async function WhatsappMonitoringPage() {
-  const connections = await listWhatsappConnections();
+  const connectionRows = await listWhatsappConnections();
+  const connections = connectionRows.map((connection) => ({
+    ...connection,
+    effectiveSubscriptionStatus: getEffectiveSubscriptionStatus(connection),
+  }));
 
   return (
     <div className="space-y-6">
@@ -33,6 +39,7 @@ export default async function WhatsappMonitoringPage() {
           <TableHeader>
             <TableRow>
               <TableHead>Hospital</TableHead>
+              <TableHead>Account</TableHead>
               <TableHead>Subscription</TableHead>
               <TableHead>WhatsApp status</TableHead>
               <TableHead>Phone number</TableHead>
@@ -45,8 +52,13 @@ export default async function WhatsappMonitoringPage() {
               <TableRow key={c.id}>
                 <TableCell className="font-medium">{c.name}</TableCell>
                 <TableCell>
-                  <ToneBadge tone={SUBSCRIPTION_TONE[c.subscriptionStatus as keyof typeof SUBSCRIPTION_TONE] ?? "slate"}>
-                    {c.subscriptionStatus}
+                  <ToneBadge tone={c.status === "ACTIVE" ? "green" : c.status === "SUSPENDED" ? "amber" : "rose"}>
+                    {c.status}
+                  </ToneBadge>
+                </TableCell>
+                <TableCell>
+                  <ToneBadge tone={SUBSCRIPTION_TONE[c.effectiveSubscriptionStatus] ?? "slate"}>
+                    {c.effectiveSubscriptionStatus}{c.effectiveSubscriptionStatus === "EXPIRED" && c.subscriptionStatus !== "EXPIRED" ? " · DATE PASSED" : ""}
                   </ToneBadge>
                 </TableCell>
                 <TableCell>
@@ -79,7 +91,7 @@ export default async function WhatsappMonitoringPage() {
             ))}
             {connections.length === 0 && (
               <TableRow>
-                <TableCell colSpan={6} className="h-24 text-center text-muted-foreground">
+                <TableCell colSpan={7} className="h-24 text-center text-muted-foreground">
                   No hospitals yet.
                 </TableCell>
               </TableRow>

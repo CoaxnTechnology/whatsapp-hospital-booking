@@ -1,11 +1,11 @@
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/db/prisma";
 import { withSuperAdminBypass } from "@/lib/db/tenant";
+import type { PaymentMethod } from "@/generated/prisma/enums";
 import type { HospitalInput, HospitalWithAdminInput } from "@/lib/validation/hospital.schema";
 
-// `hospitals` carries no hospitalId and has no RLS policy of its own — it's
-// the one genuinely global table, managed only by the Super Admin — so
-// these reads/writes use the plain client, no tenant/bypass wrapper needed.
+// `hospitals` is a Super Admin-managed global table with no RLS policy.
+// Lifecycle event rows are tenant-scoped and use the audited bypass helper.
 
 export async function listHospitals() {
   return prisma.hospital.findMany({
@@ -71,41 +71,116 @@ export async function updateHospital(id: string, input: HospitalInput) {
   });
 }
 
-export async function setHospitalStatus(id: string, status: "ACTIVE" | "SUSPENDED" | "DEACTIVATED") {
-  return prisma.hospital.update({ where: { id }, data: { status } });
+type SuperAdminActor = { id: string; name?: string | null; email?: string | null };
+
+function actorSnapshot(actor: SuperAdminActor) {
+  return {
+    actorUserId: actor.id,
+    actorName: actor.name || "Super Admin",
+    actorEmail: actor.email || "Unknown",
+  };
 }
 
-const SUBSCRIPTION_PERIOD_DAYS = 30;
+export async function setHospitalStatus(
+  id: string,
+  status: "ACTIVE" | "SUSPENDED" | "DEACTIVATED",
+  reason: string,
+  actor: SuperAdminActor,
+) {
+  return withSuperAdminBypass(async (tx) => {
+    const hospital = await tx.hospital.findUniqueOrThrow({ where: { id } });
+    if (hospital.status === status) return hospital;
 
-/** Trial → first paid period, starting now (not from the trial's end date,
- *  so Super Admin can start billing immediately even mid-trial). */
-export async function startHospitalSubscription(id: string) {
-  const subscriptionEndsAt = new Date();
-  subscriptionEndsAt.setUTCDate(subscriptionEndsAt.getUTCDate() + SUBSCRIPTION_PERIOD_DAYS);
-  return prisma.hospital.update({
-    where: { id },
-    data: { subscriptionStatus: "ACTIVE", subscriptionEndsAt },
+    const updated = await tx.hospital.update({ where: { id }, data: { status } });
+    await tx.hospitalLifecycleEvent.create({
+      data: {
+        hospitalId: id,
+        type: "ACCOUNT_STATUS_CHANGED",
+        previousAccountStatus: hospital.status,
+        accountStatus: status,
+        subscriptionStatus: hospital.subscriptionStatus,
+        reason,
+        ...actorSnapshot(actor),
+      },
+    });
+    return updated;
   });
 }
 
-/** Super Admin confirms a cash payment was received — extends one more
- *  month from whichever is later: the current period's end, or today (so a
- *  lapsed/expired hospital renewing doesn't get backdated days). */
-export async function renewHospitalSubscription(id: string) {
-  const hospital = await prisma.hospital.findUniqueOrThrow({ where: { id } });
+function addOneMonth(date: Date) {
+  const next = new Date(date);
+  const day = next.getUTCDate();
+  next.setUTCDate(1);
+  next.setUTCMonth(next.getUTCMonth() + 1);
+  const lastDay = new Date(Date.UTC(next.getUTCFullYear(), next.getUTCMonth() + 1, 0)).getUTCDate();
+  next.setUTCDate(Math.min(day, lastDay));
+  return next;
+}
+
+/** Records a real payment and starts or extends a one-month subscription. */
+export async function recordHospitalPayment(
+  id: string,
+  payment: { amount: string; method: PaymentMethod; reference?: string; notes?: string },
+  actor: SuperAdminActor,
+) {
   const now = new Date();
-  const base = hospital.subscriptionEndsAt && hospital.subscriptionEndsAt > now ? hospital.subscriptionEndsAt : now;
-  const subscriptionEndsAt = new Date(base);
-  subscriptionEndsAt.setUTCDate(subscriptionEndsAt.getUTCDate() + SUBSCRIPTION_PERIOD_DAYS);
-  return prisma.hospital.update({
-    where: { id },
-    data: { subscriptionStatus: "ACTIVE", subscriptionEndsAt },
+  return withSuperAdminBypass(async (tx) => {
+    const hospital = await tx.hospital.findUniqueOrThrow({ where: { id } });
+    const periodStartedAt = hospital.subscriptionEndsAt && hospital.subscriptionEndsAt > now
+      ? hospital.subscriptionEndsAt
+      : now;
+    const periodEndsAt = addOneMonth(periodStartedAt);
+
+    const updated = await tx.hospital.update({
+      where: { id },
+      data: { subscriptionStatus: "ACTIVE", subscriptionEndsAt: periodEndsAt },
+    });
+    await tx.hospitalLifecycleEvent.create({
+      data: {
+        hospitalId: id,
+        type: "SUBSCRIPTION_PAYMENT_RECORDED",
+        previousSubscriptionStatus: hospital.subscriptionStatus,
+        subscriptionStatus: "ACTIVE",
+        amount: payment.amount,
+        currency: "INR",
+        paymentMethod: payment.method,
+        paymentReference: payment.reference || null,
+        reason: payment.notes || null,
+        periodStartedAt,
+        periodEndsAt,
+        ...actorSnapshot(actor),
+      },
+    });
+    return updated;
   });
 }
 
-/** Super Admin confirms payment was NOT received for the period that just lapsed. */
-export async function markHospitalSubscriptionExpired(id: string) {
-  return prisma.hospital.update({ where: { id }, data: { subscriptionStatus: "EXPIRED" } });
+/** Super Admin confirms payment was not received for the current period. */
+export async function markHospitalSubscriptionExpired(id: string, reason: string, actor: SuperAdminActor) {
+  return withSuperAdminBypass(async (tx) => {
+    const hospital = await tx.hospital.findUniqueOrThrow({ where: { id } });
+    if (hospital.subscriptionStatus === "EXPIRED") return hospital;
+
+    const updated = await tx.hospital.update({ where: { id }, data: { subscriptionStatus: "EXPIRED" } });
+    await tx.hospitalLifecycleEvent.create({
+      data: {
+        hospitalId: id,
+        type: "SUBSCRIPTION_EXPIRED",
+        previousSubscriptionStatus: hospital.subscriptionStatus,
+        subscriptionStatus: "EXPIRED",
+        reason,
+        periodEndsAt: hospital.subscriptionEndsAt,
+        ...actorSnapshot(actor),
+      },
+    });
+    return updated;
+  });
+}
+
+export async function listHospitalLifecycleEvents(id: string) {
+  return withSuperAdminBypass((tx) =>
+    tx.hospitalLifecycleEvent.findMany({ where: { hospitalId: id }, orderBy: { createdAt: "desc" }, take: 50 }),
+  );
 }
 
 export async function getPlatformMetrics() {
@@ -217,6 +292,8 @@ export async function listWhatsappConnections() {
       name: true,
       status: true,
       subscriptionStatus: true,
+      trialEndsAt: true,
+      subscriptionEndsAt: true,
       whatsappAccount: {
         select: {
           phoneNumber: true,

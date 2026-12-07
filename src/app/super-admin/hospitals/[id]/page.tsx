@@ -2,10 +2,12 @@ import { notFound } from "next/navigation";
 import { CalendarDays, MessageCircle, ShieldCheck, Clock3 } from "lucide-react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ToneBadge, type Tone } from "@/components/dashboard/tone-badge";
-import { getHospitalById } from "@/lib/services/hospital.service";
+import { getHospitalById, listHospitalLifecycleEvents } from "@/lib/services/hospital.service";
+import { getEffectiveSubscriptionStatus, isHospitalOperational } from "@/lib/services/hospital-access";
 import { EditHospitalForm } from "./edit-hospital-form";
 import { HospitalStatusActions } from "../hospital-status-actions";
 import { SubscriptionActions } from "../subscription-actions";
+import { HospitalLifecycleHistory } from "./hospital-lifecycle-history";
 
 const statusTone: Record<string, Tone> = {
   ACTIVE: "green",
@@ -31,6 +33,9 @@ export default async function HospitalDetailPage({ params }: { params: Promise<{
   const { id } = await params;
   const hospital = await getHospitalById(id);
   if (!hospital) notFound();
+  const lifecycleEvents = await listHospitalLifecycleEvents(id);
+  const effectiveSubscriptionStatus = getEffectiveSubscriptionStatus(hospital);
+  const accessOperational = isHospitalOperational(hospital);
 
   const connected = hospital.whatsappAccount?.status === "CONNECTED";
 
@@ -71,8 +76,8 @@ export default async function HospitalDetailPage({ params }: { params: Promise<{
               </div>
               <div className="flex items-center justify-between">
                 <span className="text-muted-foreground">Subscription</span>
-                <ToneBadge tone={subscriptionTone[hospital.subscriptionStatus] ?? "slate"}>
-                  {hospital.subscriptionStatus}
+                <ToneBadge tone={subscriptionTone[effectiveSubscriptionStatus] ?? "slate"}>
+                  {effectiveSubscriptionStatus}{effectiveSubscriptionStatus === "EXPIRED" && hospital.subscriptionStatus !== "EXPIRED" ? " · DATE PASSED" : ""}
                 </ToneBadge>
               </div>
               {hospital.subscriptionStatus === "TRIAL" && hospital.trialEndsAt && (
@@ -91,13 +96,24 @@ export default async function HospitalDetailPage({ params }: { params: Promise<{
                 <div className="flex items-center justify-between">
                   <span className="flex items-center gap-2 text-muted-foreground">
                     <Clock3 className="size-4" />
-                    {hospital.subscriptionStatus === "ACTIVE" ? "Renews/expires" : "Period ended"}
+                    {effectiveSubscriptionStatus === "ACTIVE" ? "Renews/expires" : "Period ended"}
                   </span>
                   <span className="font-medium">
                     {new Date(hospital.subscriptionEndsAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })}{" "}
                     <span className="text-muted-foreground">({formatRelativeDays(new Date(hospital.subscriptionEndsAt))})</span>
                   </span>
                 </div>
+              )}
+              <div className="flex items-center justify-between">
+                <span className="text-muted-foreground">Service access</span>
+                <ToneBadge tone={accessOperational ? "green" : "rose"}>{accessOperational ? "AVAILABLE" : "BLOCKED"}</ToneBadge>
+              </div>
+              {!accessOperational && (
+                <p className="rounded-lg bg-destructive/5 p-3 text-xs text-muted-foreground">
+                  {hospital.status !== "ACTIVE"
+                    ? `Account is ${hospital.status.toLowerCase()}. Renewing payment does not reactivate the account.`
+                    : "Subscription is expired or suspended. Record a payment to renew service."}
+                </p>
               )}
               <div className="flex items-center justify-between">
                 <span className="flex items-center gap-2 text-muted-foreground">
@@ -137,6 +153,7 @@ export default async function HospitalDetailPage({ params }: { params: Promise<{
           </Card>
         </div>
       </div>
+      <HospitalLifecycleHistory events={lifecycleEvents} />
     </div>
   );
 }
