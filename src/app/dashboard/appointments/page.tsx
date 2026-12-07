@@ -9,6 +9,7 @@ import { listAppointmentsPaginated } from "@/lib/services/appointment.service";
 import { listDoctors } from "@/lib/services/doctor.service";
 import { getHospitalById } from "@/lib/services/hospital.service";
 import { AppointmentStatusBadge } from "@/components/dashboard/appointment-status-badge";
+import { AutoRefresh } from "@/components/dashboard/auto-refresh";
 import { Pagination } from "@/components/ui/pagination";
 import { cn } from "@/lib/utils";
 import { AppointmentRowActions } from "./appointment-row-actions";
@@ -84,6 +85,7 @@ export default async function AppointmentsPage({
 
   return (
     <div className="space-y-6">
+      <AutoRefresh intervalMs={8000} />
       <div className="flex items-center justify-between gap-4 rounded-xl bg-gradient-to-br from-primary/10 via-primary/5 to-transparent p-5">
         <div className="flex items-center gap-3">
           <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">

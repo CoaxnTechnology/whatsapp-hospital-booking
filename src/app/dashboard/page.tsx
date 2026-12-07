@@ -20,6 +20,7 @@ import { getDashboardSummary, listAppointments, getAppointmentTrend } from "@/li
 import { listActiveDoctors } from "@/lib/services/doctor.service";
 import { listPatients } from "@/lib/services/patient.service";
 import { AppointmentStatusBadge } from "@/components/dashboard/appointment-status-badge";
+import { AutoRefresh } from "@/components/dashboard/auto-refresh";
 import { StatCard } from "@/components/dashboard/stat-card";
 import { TrendChart, StatusBreakdownChart } from "@/components/dashboard/charts";
 
@@ -70,6 +71,7 @@ export default async function DashboardOverviewPage() {
 
   return (
     <div className="space-y-6">
+      <AutoRefresh intervalMs={15000} />
       <div className="flex items-center justify-between rounded-xl bg-gradient-to-br from-primary/[0.06] to-transparent px-5 py-4 ring-1 ring-foreground/5 dark:from-primary/[0.12]">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Today&apos;s Appointments</h1>
