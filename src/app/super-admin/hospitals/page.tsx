@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { Plus, Building2, Mail, Phone } from "lucide-react";
+import { Plus, Building2, Mail, Phone, AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ToneBadge, type Tone } from "@/components/dashboard/tone-badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -40,7 +40,7 @@ export default async function HospitalsPage({
 }) {
   const { page: pageParam } = await searchParams;
   const page = Math.max(1, Number(pageParam) || 1);
-  const { items: hospitalRows, total } = await listHospitalsPaginated({ page, pageSize: PAGE_SIZE });
+  const { items: hospitalRows, total, attentionCount } = await listHospitalsPaginated({ page, pageSize: PAGE_SIZE });
   const hospitals = hospitalRows.map((hospital) => ({
     ...hospital,
     effectiveSubscriptionStatus: getEffectiveSubscriptionStatus(hospital),
@@ -74,6 +74,13 @@ export default async function HospitalsPage({
         />
       </div>
 
+      {attentionCount > 0 && (
+        <div className="flex items-center gap-2 rounded-lg border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/30 dark:text-rose-400">
+          <AlertTriangle className="size-4 shrink-0" />
+          {attentionCount} hospital{attentionCount === 1 ? "" : "s"} need{attentionCount === 1 ? "s" : ""} billing attention — expired, or due within 3 days. Sorted to the top below.
+        </div>
+      )}
+
       <div className="overflow-hidden rounded-xl border">
         <Table>
           <TableHeader>
@@ -92,7 +99,16 @@ export default async function HospitalsPage({
           </TableHeader>
           <TableBody>
             {hospitals.map((h) => (
-              <TableRow key={h.id}>
+              <TableRow
+                key={h.id}
+                className={
+                  h.needsAttentionPriority === 0
+                    ? "border-l-2 border-l-rose-500 bg-rose-50/50 dark:bg-rose-950/10"
+                    : h.needsAttentionPriority === 1
+                      ? "border-l-2 border-l-amber-500 bg-amber-50/50 dark:bg-amber-950/10"
+                      : undefined
+                }
+              >
                 <TableCell className="font-medium">
                   <Link
                     href={`/super-admin/hospitals/${h.id}`}
@@ -102,6 +118,9 @@ export default async function HospitalsPage({
                       <Building2 className="size-3.5" />
                     </span>
                     {h.name}
+                    {h.needsAttentionPriority < 2 && (
+                      <AlertTriangle className={`size-3.5 shrink-0 ${h.needsAttentionPriority === 0 ? "text-rose-500" : "text-amber-500"}`} />
+                    )}
                   </Link>
                 </TableCell>
                 <TableCell className="text-muted-foreground">

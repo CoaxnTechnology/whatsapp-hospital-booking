@@ -82,29 +82,19 @@ export function SubscriptionActions({
         <AlertDialogContent size="sm">
           <form onSubmit={submitPayment}>
             <AlertDialogHeader>
-              <AlertDialogTitle>{subscriptionStatus === "TRIAL" ? "Record payment and start subscription" : "Record payment and renew subscription"}</AlertDialogTitle>
+              <AlertDialogTitle>{subscriptionStatus === "TRIAL" ? "Record cash payment and start subscription" : "Record cash payment and renew subscription"}</AlertDialogTitle>
               <AlertDialogDescription>
-                Enter payment already received. This records the payment and starts or extends the subscription by one calendar month. It does not charge the hospital or reactivate a suspended/deactivated account.
+                Enter cash payment already received. This records the payment and starts or extends the subscription by one calendar month. It does not charge the hospital or reactivate a suspended/deactivated account.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <div className="my-4 grid gap-3">
               <div className="grid gap-1.5">
-                <label htmlFor="payment-amount" className="text-sm font-medium">Amount received (INR)</label>
+                <label htmlFor="payment-amount" className="text-sm font-medium">Amount received in cash (INR)</label>
                 <Input id="payment-amount" name="amount" type="number" min="0.01" max="99999999.99" step="0.01" required placeholder="e.g. 2500.00" />
               </div>
               <div className="grid gap-1.5">
-                <label htmlFor="payment-method" className="text-sm font-medium">Payment method</label>
-                <select id="payment-method" name="paymentMethod" required defaultValue="UPI" className="h-8 w-full rounded-lg border border-input bg-background px-2.5 text-sm">
-                  <option value="UPI">UPI</option>
-                  <option value="CASH">Cash</option>
-                  <option value="BANK_TRANSFER">Bank transfer</option>
-                  <option value="CARD">Card</option>
-                  <option value="OTHER">Other</option>
-                </select>
-              </div>
-              <div className="grid gap-1.5">
-                <label htmlFor="payment-reference" className="text-sm font-medium">Payment reference (optional)</label>
-                <Input id="payment-reference" name="paymentReference" maxLength={120} placeholder="UPI transaction ID or receipt number" />
+                <label htmlFor="payment-reference" className="text-sm font-medium">Receipt / reference (optional)</label>
+                <Input id="payment-reference" name="paymentReference" maxLength={120} placeholder="Receipt number, if any" />
               </div>
               <div className="grid gap-1.5">
                 <label htmlFor="payment-notes" className="text-sm font-medium">Notes (optional)</label>

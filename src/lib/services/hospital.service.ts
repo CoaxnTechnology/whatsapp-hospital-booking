@@ -1,8 +1,22 @@
 import bcrypt from "bcryptjs";
 import { prisma } from "@/lib/db/prisma";
 import { withSuperAdminBypass } from "@/lib/db/tenant";
-import type { PaymentMethod } from "@/generated/prisma/enums";
 import type { HospitalInput, HospitalWithAdminInput } from "@/lib/validation/hospital.schema";
+import { getEffectiveSubscriptionStatus } from "@/lib/services/hospital-access";
+
+/** Hospitals flagged for Super Admin attention: billing already expired, or due within this window. */
+const ATTENTION_WINDOW_MS = 3 * 86_400_000;
+
+function attentionPriority(
+  hospital: { status: string; subscriptionStatus: string; trialEndsAt: Date | null; subscriptionEndsAt: Date | null },
+  now: number,
+): 0 | 1 | 2 {
+  if (hospital.status !== "ACTIVE") return 2;
+  if (getEffectiveSubscriptionStatus(hospital, new Date(now)) === "EXPIRED") return 0;
+  const periodEndAt = hospital.subscriptionStatus === "TRIAL" ? hospital.trialEndsAt : hospital.subscriptionEndsAt;
+  if (periodEndAt && periodEndAt.getTime() - now <= ATTENTION_WINDOW_MS) return 1;
+  return 2;
+}
 
 // `hospitals` is a Super Admin-managed global table with no RLS policy.
 // Lifecycle event rows are tenant-scoped and use the audited bypass helper.
@@ -117,10 +131,10 @@ function addOneMonth(date: Date) {
   return next;
 }
 
-/** Records a real payment and starts or extends a one-month subscription. */
+/** Records a real cash payment and starts or extends a one-month subscription. */
 export async function recordHospitalPayment(
   id: string,
-  payment: { amount: string; method: PaymentMethod; reference?: string; notes?: string },
+  payment: { amount: string; reference?: string; notes?: string },
   actor: SuperAdminActor,
 ) {
   const now = new Date();
@@ -143,7 +157,7 @@ export async function recordHospitalPayment(
         subscriptionStatus: "ACTIVE",
         amount: payment.amount,
         currency: "INR",
-        paymentMethod: payment.method,
+        paymentMethod: "CASH",
         paymentReference: payment.reference || null,
         reason: payment.notes || null,
         periodStartedAt,
@@ -214,20 +228,28 @@ export async function getPlatformMetrics() {
   };
 }
 
+/** Expired/soon-to-expire hospitals are ranked first so Super Admin sees them without hunting through pages. */
 export async function listHospitalsPaginated(options: { page?: number; pageSize?: number } = {}) {
   const page = Math.max(1, options.page ?? 1);
   const pageSize = options.pageSize ?? 20;
+  const now = Date.now();
 
-  const [items, total] = await Promise.all([
-    prisma.hospital.findMany({
-      orderBy: { createdAt: "desc" },
-      include: { whatsappAccount: true, _count: { select: { doctors: true, appointments: true } } },
-      skip: (page - 1) * pageSize,
-      take: pageSize,
-    }),
-    prisma.hospital.count(),
-  ]);
-  return { items, total, page, pageSize };
+  const all = await prisma.hospital.findMany({
+    orderBy: { createdAt: "desc" },
+    include: { whatsappAccount: true, _count: { select: { doctors: true, appointments: true } } },
+  });
+
+  const ranked = all
+    .map((hospital) => ({ hospital, priority: attentionPriority(hospital, now) }))
+    .sort((a, b) => a.priority - b.priority);
+
+  const total = ranked.length;
+  const attentionCount = ranked.filter((r) => r.priority < 2).length;
+  const items = ranked
+    .slice((page - 1) * pageSize, (page - 1) * pageSize + pageSize)
+    .map((r) => ({ ...r.hospital, needsAttentionPriority: r.priority }));
+
+  return { items, total, page, pageSize, attentionCount };
 }
 
 /** Platform-wide daily appointment counts for the last `days` days, for a trend chart. */
