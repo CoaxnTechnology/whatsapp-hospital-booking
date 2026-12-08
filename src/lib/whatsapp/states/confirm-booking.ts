@@ -10,7 +10,6 @@ export const handleConfirmBooking: StateHandler = async ({
   incoming,
   templates,
   customMenuItems,
-  hospitalLogoUrl,
 }) => {
   const { doctorId, doctorName, date, startTime, patientName, patientAge, patientGender } = conversationData;
 
@@ -79,10 +78,6 @@ export const handleConfirmBooking: StateHandler = async ({
       // pattern as reschedule/cancel), instead of leaving the patient to
       // type "menu" themselves to see Reschedule/Cancel/etc. again.
       outbound: [
-        // Logo again here (not just at welcome) so the confirmation itself
-        // — the message patients are most likely to screenshot/keep — carries
-        // the hospital's branding too.
-        ...(hospitalLogoUrl ? [{ type: "image" as const, link: hospitalLogoUrl }] : []),
         bookingConfirmedMessage(templates.BOOKING_CONFIRMED, {
           hospitalName,
           doctorName: appointment.doctor.name,
