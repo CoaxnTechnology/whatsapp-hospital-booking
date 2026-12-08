@@ -21,7 +21,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const hospital = session.user.hospitalId
     ? await prisma.hospital.findUnique({
         where: { id: session.user.hospitalId },
-        select: { status: true, subscriptionStatus: true, trialEndsAt: true, subscriptionEndsAt: true },
+        select: { status: true, subscriptionStatus: true, trialEndsAt: true, subscriptionEndsAt: true, logoUrl: true },
       })
     : null;
   if (!hospital || !isHospitalOperational(hospital)) {
@@ -48,6 +48,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     <AppShell
       navItems={navItems}
       title={session.user.hospitalName ?? "Hospital"}
+      logoUrl={hospital.logoUrl}
       userName={session.user.name ?? ""}
       userRole={session.user.role}
     >

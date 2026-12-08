@@ -1,8 +1,45 @@
 import bcrypt from "bcryptjs";
+import { mkdir, unlink, writeFile } from "fs/promises";
+import path from "path";
 import { prisma } from "@/lib/db/prisma";
 import { withSuperAdminBypass } from "@/lib/db/tenant";
 import type { HospitalInput, HospitalWithAdminInput } from "@/lib/validation/hospital.schema";
 import { getEffectiveSubscriptionStatus } from "@/lib/services/hospital-access";
+
+const LOGO_DIR = path.join(process.cwd(), "public", "uploads", "hospital-logos");
+const LOGO_EXT_BY_MIME: Record<string, string> = {
+  "image/jpeg": "jpg",
+  "image/png": "png",
+  "image/webp": "webp",
+};
+const MAX_LOGO_BYTES = 2 * 1024 * 1024;
+
+/** Replaces the hospital's logo file on disk and points `logoUrl` at it. */
+export async function saveHospitalLogo(hospitalId: string, file: File) {
+  const ext = LOGO_EXT_BY_MIME[file.type];
+  if (!ext) throw new Error("Logo must be a JPG, PNG, or WEBP image");
+  if (file.size > MAX_LOGO_BYTES) throw new Error("Logo must be under 2MB");
+
+  await mkdir(LOGO_DIR, { recursive: true });
+  const buffer = Buffer.from(await file.arrayBuffer());
+  await writeFile(path.join(LOGO_DIR, `${hospitalId}.${ext}`), buffer);
+
+  // Clean up a stale file from a previous upload that used a different extension.
+  for (const otherExt of new Set(Object.values(LOGO_EXT_BY_MIME))) {
+    if (otherExt !== ext) await unlink(path.join(LOGO_DIR, `${hospitalId}.${otherExt}`)).catch(() => {});
+  }
+
+  const logoUrl = `/uploads/hospital-logos/${hospitalId}.${ext}?v=${Date.now()}`;
+  await prisma.hospital.update({ where: { id: hospitalId }, data: { logoUrl } });
+  return logoUrl;
+}
+
+export async function removeHospitalLogo(hospitalId: string) {
+  for (const ext of new Set(Object.values(LOGO_EXT_BY_MIME))) {
+    await unlink(path.join(LOGO_DIR, `${hospitalId}.${ext}`)).catch(() => {});
+  }
+  await prisma.hospital.update({ where: { id: hospitalId }, data: { logoUrl: null } });
+}
 
 /** Hospitals flagged for Super Admin attention: billing already expired, or due within this window. */
 const ATTENTION_WINDOW_MS = 3 * 86_400_000;

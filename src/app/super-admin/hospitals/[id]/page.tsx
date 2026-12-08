@@ -4,6 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ToneBadge, type Tone } from "@/components/dashboard/tone-badge";
 import { getHospitalById, listHospitalLifecycleEvents } from "@/lib/services/hospital.service";
 import { getEffectiveSubscriptionStatus, isHospitalOperational } from "@/lib/services/hospital-access";
+import { HospitalLogo } from "@/components/dashboard/hospital-logo";
 import { EditHospitalForm } from "./edit-hospital-form";
 import { HospitalStatusActions } from "../hospital-status-actions";
 import { SubscriptionActions } from "../subscription-actions";
@@ -42,11 +43,14 @@ export default async function HospitalDetailPage({ params }: { params: Promise<{
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{hospital.name}</h1>
-          <ToneBadge tone={statusTone[hospital.status]} className="mt-1.5">
-            {hospital.status}
-          </ToneBadge>
+        <div className="flex items-center gap-3">
+          <HospitalLogo logoUrl={hospital.logoUrl} size={44} />
+          <div>
+            <h1 className="text-2xl font-semibold tracking-tight">{hospital.name}</h1>
+            <ToneBadge tone={statusTone[hospital.status]} className="mt-1.5">
+              {hospital.status}
+            </ToneBadge>
+          </div>
         </div>
         <HospitalStatusActions hospitalId={hospital.id} currentStatus={hospital.status} />
       </div>

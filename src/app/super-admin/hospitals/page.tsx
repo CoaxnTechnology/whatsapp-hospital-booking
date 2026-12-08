@@ -8,6 +8,7 @@ import { Pagination } from "@/components/ui/pagination";
 import { AutoRefresh } from "@/components/dashboard/auto-refresh";
 import { HospitalStatusActions } from "./hospital-status-actions";
 import { getEffectiveSubscriptionStatus, isHospitalOperational } from "@/lib/services/hospital-access";
+import { HospitalLogo } from "@/components/dashboard/hospital-logo";
 
 const statusTone: Record<string, Tone> = {
   ACTIVE: "green",
@@ -114,9 +115,7 @@ export default async function HospitalsPage({
                     href={`/super-admin/hospitals/${h.id}`}
                     className="flex items-center gap-2 hover:text-primary hover:underline"
                   >
-                    <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary">
-                      <Building2 className="size-3.5" />
-                    </span>
+                    <HospitalLogo logoUrl={h.logoUrl} size={28} />
                     {h.name}
                     {h.needsAttentionPriority < 2 && (
                       <AlertTriangle className={`size-3.5 shrink-0 ${h.needsAttentionPriority === 0 ? "text-rose-500" : "text-amber-500"}`} />

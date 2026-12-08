@@ -5,6 +5,7 @@ import { ToneBadge, type Tone } from "@/components/dashboard/tone-badge";
 import { requireHospitalAdmin } from "@/lib/auth/rbac";
 import { getHospitalById } from "@/lib/services/hospital.service";
 import { HospitalProfileForm } from "./hospital-profile-form";
+import { LogoUploadForm } from "./logo-upload-form";
 
 const HOSPITAL_STATUS_TONE: Record<string, Tone> = {
   ACTIVE: "green",
@@ -33,14 +34,25 @@ export default async function HospitalSettingsPage() {
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">Profile</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <HospitalProfileForm hospital={hospital} />
-          </CardContent>
-        </Card>
+        <div className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Logo</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <LogoUploadForm logoUrl={hospital.logoUrl} />
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Profile</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <HospitalProfileForm hospital={hospital} />
+            </CardContent>
+          </Card>
+        </div>
 
         <div className="space-y-4">
           <Card className="bg-gradient-to-br from-primary/5 to-transparent">
