@@ -58,7 +58,8 @@ export type OutboundMessage =
       body: string;
       buttonLabel: string;
       sections: { title?: string; rows: { id: string; title: string; description?: string }[] }[];
-    };
+    }
+  | { type: "image"; link: string; caption?: string };
 
 export type StateContext = {
   hospitalId: string;
@@ -73,6 +74,10 @@ export type StateContext = {
   /** Hospital-defined extra main-menu buttons; main-menu.ts looks one up by
    *  id and replies with its replyMessage when selected. */
   customMenuItems: { id: string; title: string; replyMessage: string }[];
+  /** Absolute, publicly-fetchable URL to the hospital's logo (Meta's image
+   *  message API fetches the `link` itself, so it can't be a relative path),
+   *  or null when the hospital hasn't uploaded one. */
+  hospitalLogoUrl: string | null;
 };
 
 export type StateResult = {

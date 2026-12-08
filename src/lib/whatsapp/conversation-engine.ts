@@ -6,6 +6,7 @@ import { stateHandlers } from "@/lib/whatsapp/states";
 import { getMessageTemplates } from "@/lib/services/message-template.service";
 import { listCustomMenuItems } from "@/lib/services/custom-menu-item.service";
 import { HOSPITAL_UNAVAILABLE_MESSAGE, isHospitalOperational } from "@/lib/services/hospital-access";
+import { toAbsoluteLogoUrl } from "@/lib/whatsapp/logo-url";
 import type { ConversationData, ConversationState, IncomingMessage, OutboundMessage, StateContext } from "@/lib/whatsapp/types";
 
 const SESSION_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes idle resets the conversation
@@ -14,6 +15,7 @@ const RESTART_COMMANDS = new Set(["hi", "hello", "hey", "menu", "start", "restar
 function outboundMessageDbType(message: OutboundMessage) {
   if (message.type === "text") return "TEXT" as const;
   if (message.type === "buttons") return "INTERACTIVE_BUTTONS" as const;
+  if (message.type === "image") return "IMAGE" as const;
   return "INTERACTIVE_LIST" as const;
 }
 
@@ -75,6 +77,7 @@ export async function handleIncomingMessage(
     return {
       conversationId: conversation.id,
       hospitalName: hospital.name,
+      hospitalLogoUrl: hospital.logoUrl,
       state,
       data,
       blocked: !isHospitalOperational(hospital),
@@ -105,6 +108,7 @@ export async function handleIncomingMessage(
     incoming,
     templates,
     customMenuItems,
+    hospitalLogoUrl: toAbsoluteLogoUrl(prepared.hospitalLogoUrl),
   };
 
   const handler = stateHandlers[prepared.state] ?? stateHandlers.INITIAL;

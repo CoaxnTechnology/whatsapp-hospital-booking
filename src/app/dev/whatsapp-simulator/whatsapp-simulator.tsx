@@ -20,7 +20,8 @@ type OutboundMessage =
       body: string;
       buttonLabel: string;
       sections: { title?: string; rows: { id: string; title: string; description?: string }[] }[];
-    };
+    }
+  | { type: "image"; link: string; caption?: string };
 
 type StoredMessage = {
   id: string;
@@ -199,7 +200,12 @@ function BotBubble({
 }) {
   return (
     <div className="mr-auto max-w-[85%] rounded-lg rounded-tl-none bg-background px-3 py-2 text-sm shadow-sm">
-      <p className="whitespace-pre-line">{message.type === "text" ? message.text : message.body}</p>
+      {message.type === "image" ? (
+        // eslint-disable-next-line @next/next/no-img-element -- arbitrary external/local URL, simulator preview only
+        <img src={message.link} alt={message.caption ?? "Hospital logo"} className="max-h-24 rounded bg-white object-contain p-1" />
+      ) : (
+        <p className="whitespace-pre-line">{message.type === "text" ? message.text : message.body}</p>
+      )}
       {message.type === "buttons" && (
         <div className="mt-2 flex flex-wrap gap-2">
           {message.buttons.map((b) => (

@@ -46,6 +46,14 @@ function toMetaPayload(to: string, message: OutboundMessage) {
           },
         },
       };
+    case "image":
+      // Meta fetches `link` itself — no separate media-upload call needed.
+      return {
+        messaging_product: "whatsapp",
+        to,
+        type: "image",
+        image: { link: message.link, ...(message.caption ? { caption: message.caption } : {}) },
+      };
   }
 }
 

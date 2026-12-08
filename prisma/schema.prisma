@@ -112,6 +112,7 @@ enum MessageType {
   INTERACTIVE_LIST
   INTERACTIVE_BUTTONS
   TEMPLATE
+  IMAGE
 }
 
 enum MessageDeliveryStatus {
