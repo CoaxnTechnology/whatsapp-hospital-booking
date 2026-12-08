@@ -6,7 +6,10 @@ import { withSuperAdminBypass } from "@/lib/db/tenant";
 import type { HospitalInput, HospitalWithAdminInput } from "@/lib/validation/hospital.schema";
 import { getEffectiveSubscriptionStatus } from "@/lib/services/hospital-access";
 
-const LOGO_DIR = path.join(process.cwd(), "public", "uploads", "hospital-logos");
+// Served via /api/uploads/hospital-logos/[filename] (not Next's static /public
+// handler) — Next.js only serves files that existed under public/ at build
+// time, so anything written here after the server starts would 404.
+const LOGO_DIR = path.join(process.cwd(), "uploads", "hospital-logos");
 const LOGO_EXT_BY_MIME: Record<string, string> = {
   "image/jpeg": "jpg",
   "image/png": "png",
@@ -29,7 +32,7 @@ export async function saveHospitalLogo(hospitalId: string, file: File) {
     if (otherExt !== ext) await unlink(path.join(LOGO_DIR, `${hospitalId}.${otherExt}`)).catch(() => {});
   }
 
-  const logoUrl = `/uploads/hospital-logos/${hospitalId}.${ext}?v=${Date.now()}`;
+  const logoUrl = `/api/uploads/hospital-logos/${hospitalId}.${ext}?v=${Date.now()}`;
   await prisma.hospital.update({ where: { id: hospitalId }, data: { logoUrl } });
   return logoUrl;
 }
