@@ -12,15 +12,23 @@ export function HospitalLogo({
   className?: string;
 }) {
   if (logoUrl) {
+    // Fixed white box regardless of the uploaded image's own aspect ratio or
+    // resolution — object-contain + overflow-hidden keeps it from ever
+    // cropping oddly or spilling past the box in either direction.
     return (
-      <Image
-        src={logoUrl}
-        alt="Hospital logo"
-        width={size}
-        height={size}
-        unoptimized
-        className={`shrink-0 rounded-lg object-cover ${className}`}
-      />
+      <span
+        className="flex shrink-0 items-center justify-center overflow-hidden rounded-lg bg-white p-1"
+        style={{ width: size, height: size }}
+      >
+        <Image
+          src={logoUrl}
+          alt="Hospital logo"
+          width={size}
+          height={size}
+          unoptimized
+          className="h-full w-full object-contain"
+        />
+      </span>
     );
   }
   return (
