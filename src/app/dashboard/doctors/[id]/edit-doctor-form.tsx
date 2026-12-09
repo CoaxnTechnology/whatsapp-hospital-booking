@@ -74,7 +74,7 @@ export function EditDoctorForm({ doctor }: { doctor: Doctor }) {
           />
           <FormField label="Qualification" error={errors.qualification?.message} {...register("qualification")} />
         </div>
-        <div className="grid grid-cols-2 gap-4">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <FormField
             label="Consultation duration (min)"
             icon={<Clock className="size-4" />}

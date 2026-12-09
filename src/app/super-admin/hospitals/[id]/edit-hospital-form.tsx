@@ -51,7 +51,7 @@ export function EditHospitalForm({ hospital }: { hospital: Hospital }) {
         error={errors.contactPerson?.message}
         {...register("contactPerson")}
       />
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <FormField
           label="Email"
           icon={<Mail className="size-4" />}

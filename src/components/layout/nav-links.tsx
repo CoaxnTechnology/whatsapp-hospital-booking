@@ -5,11 +5,11 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import type { NavItem } from "@/components/layout/app-shell";
 
-export function NavLinks({ items }: { items: NavItem[] }) {
+export function NavLinks({ items, mobile = false }: { items: NavItem[]; mobile?: boolean }) {
   const pathname = usePathname();
 
   return (
-    <nav className="flex flex-col gap-1">
+    <nav className={mobile ? "flex gap-1 overflow-x-auto px-2 py-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden" : "flex flex-col gap-1"} aria-label={mobile ? "Mobile navigation" : "Main navigation"}>
       {items.map((item) => {
         const active = pathname === item.href || (item.href !== "/dashboard" && item.href !== "/super-admin" && pathname.startsWith(item.href));
         return (
@@ -17,7 +17,9 @@ export function NavLinks({ items }: { items: NavItem[] }) {
             key={item.href}
             href={item.href}
             className={cn(
-              "relative flex items-center gap-2.5 rounded-md py-2 pr-2 pl-3 text-sm font-medium transition-colors",
+              mobile
+                ? "relative flex min-h-10 shrink-0 items-center gap-1.5 rounded-lg px-3 text-xs font-semibold transition-colors sm:text-sm"
+                : "relative flex items-center gap-2.5 rounded-md py-2 pr-2 pl-3 text-sm font-medium transition-colors",
               active
                 ? "bg-sidebar-primary/10 text-sidebar-primary"
                 : "text-sidebar-foreground/70 hover:bg-sidebar-accent hover:text-sidebar-foreground",

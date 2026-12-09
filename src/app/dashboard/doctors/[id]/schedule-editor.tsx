@@ -70,7 +70,7 @@ export function ScheduleEditor({ doctorId, schedules }: { doctorId: string; sche
             row.enabled ? "border-primary/20 bg-primary/[0.03]" : "bg-muted/20",
           )}
         >
-          <div className="flex w-36 shrink-0 items-center gap-2">
+          <div className="flex w-28 shrink-0 items-center gap-2 sm:w-36">
             <Checkbox checked={row.enabled} onCheckedChange={(c) => updateRow(weekday, { enabled: Boolean(c) })} />
             <Label className="font-medium">{WEEKDAYS[weekday]}</Label>
           </div>

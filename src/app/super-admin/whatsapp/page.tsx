@@ -22,7 +22,7 @@ export default async function WhatsappMonitoringPage() {
   return (
     <div className="space-y-6">
       <AutoRefresh intervalMs={20000} />
-      <div className="flex items-center gap-3 rounded-xl bg-gradient-to-br from-primary/10 via-primary/5 to-transparent p-5">
+      <div className="flex items-start gap-3 rounded-xl bg-gradient-to-br from-primary/10 via-primary/5 to-transparent p-4 sm:p-5">
         <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
           <MessageCircle className="size-5" />
         </span>

@@ -8,7 +8,7 @@ export function SignOutButton() {
   return (
     <Button variant="ghost" size="sm" onClick={() => signOut({ callbackUrl: "/login" })}>
       <LogOut className="size-4" />
-      Sign out
+      <span className="hidden sm:inline">Sign out</span>
     </Button>
   );
 }

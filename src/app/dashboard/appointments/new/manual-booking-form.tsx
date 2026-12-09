@@ -124,7 +124,7 @@ export function ManualBookingForm({ doctors }: { doctors: Doctor[] }) {
             <FieldError message={errors.doctorId?.message} />
           </div>
 
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div className="space-y-1.5">
               <Label>Date</Label>
               <Select value={date} onValueChange={(v) => handleDateChange(v ?? "")} disabled={!doctorId}>
@@ -172,7 +172,7 @@ export function ManualBookingForm({ doctors }: { doctors: Doctor[] }) {
             error={errors.patientName?.message ?? state?.fieldErrors?.patientName?.[0]}
             {...register("patientName")}
           />
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-[minmax(0,2fr)_minmax(4.5rem,1fr)] gap-3 sm:grid-cols-3 sm:gap-4">
             <FormField
               label="Mobile number"
               icon={<Phone className="size-4" />}

@@ -79,15 +79,15 @@ export function StatCard({
       style={{ animationDelay: `${index * 60}ms` }}
     >
       <span className={cn("absolute inset-x-0 top-0 h-[3px] opacity-80", styles.accent)} />
-      <div className="flex items-center gap-3 px-4">
-        <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg", styles.icon)}>
+      <div className="flex min-w-0 items-center gap-2 px-3 sm:gap-3 sm:px-4">
+        <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-lg sm:size-9", styles.icon)}>
           {icon}
         </span>
-        <div>
-          <p className="text-2xl font-semibold tabular-nums">
+        <div className="min-w-0">
+          <p className="text-xl font-semibold tabular-nums sm:text-2xl">
             <AnimatedNumber value={value} />
           </p>
-          <p className="text-xs text-muted-foreground">{label}</p>
+          <p className="text-[11px] leading-tight text-muted-foreground sm:text-xs">{label}</p>
         </div>
       </div>
     </div>

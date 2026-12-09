@@ -98,11 +98,11 @@ export function AppointmentFilters({ doctors }: { doctors: { id: string; name: s
       : undefined;
 
   return (
-    <div className="flex flex-wrap items-center gap-2.5">
+    <div className="grid grid-cols-1 gap-2.5 sm:flex sm:flex-wrap sm:items-center">
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger
           render={
-            <Button variant="outline" className="w-56 justify-start gap-2 font-normal">
+            <Button variant="outline" className="w-full justify-start gap-2 font-normal sm:w-56">
               <CalendarIcon className="size-4 text-muted-foreground" />
               {rangeLabel}
             </Button>
@@ -131,7 +131,7 @@ export function AppointmentFilters({ doctors }: { doctors: { id: string; name: s
             </div>
             <Calendar
               mode="range"
-              numberOfMonths={2}
+              numberOfMonths={1}
               selected={selectedRange}
               defaultMonth={selectedRange?.from}
               onSelect={(value) => {
@@ -148,7 +148,7 @@ export function AppointmentFilters({ doctors }: { doctors: { id: string; name: s
       </Popover>
 
       <Select value={searchParams.get("doctorId") ?? "all"} onValueChange={(v) => setParam("doctorId", v)}>
-        <SelectTrigger className="w-48">
+        <SelectTrigger className="w-full sm:w-48">
           {/* Base UI's SelectValue only shows the raw `value` unless told how to
               resolve a label (it doesn't look up SelectItem children on a fresh,
               not-yet-opened page load) — resolve it ourselves from `doctors`. */}
@@ -167,7 +167,7 @@ export function AppointmentFilters({ doctors }: { doctors: { id: string; name: s
       </Select>
 
       <Select value={searchParams.get("status") ?? "all"} onValueChange={(v) => setParam("status", v)}>
-        <SelectTrigger className="w-44">
+        <SelectTrigger className="w-full sm:w-44">
           <SelectValue placeholder="All statuses">
             {(value: string) => (value === "all" ? "All statuses" : value.replace("_", " "))}
           </SelectValue>
@@ -182,7 +182,7 @@ export function AppointmentFilters({ doctors }: { doctors: { id: string; name: s
         </SelectContent>
       </Select>
 
-      <div className="relative w-64">
+      <div className="relative w-full sm:w-64">
         <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
           placeholder="Search patient name or mobile"

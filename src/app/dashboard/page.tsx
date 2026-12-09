@@ -72,17 +72,17 @@ export default async function DashboardOverviewPage() {
   return (
     <div className="space-y-6">
       <AutoRefresh intervalMs={15000} />
-      <div className="flex items-center justify-between rounded-xl bg-gradient-to-br from-primary/[0.06] to-transparent px-5 py-4 ring-1 ring-foreground/5 dark:from-primary/[0.12]">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Today&apos;s Appointments</h1>
+      <div className="flex flex-col gap-3 rounded-xl bg-gradient-to-br from-primary/[0.06] to-transparent px-4 py-4 ring-1 ring-foreground/5 sm:flex-row sm:items-center sm:justify-between sm:px-5 dark:from-primary/[0.12]">
+        <div className="min-w-0">
+          <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Today&apos;s Appointments</h1>
           <p className="text-sm text-muted-foreground">
             {new Date().toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" })}
           </p>
         </div>
-        <Button render={<Link href="/dashboard/appointments/new"><Plus className="size-4" />New Appointment</Link>} />
+        <Button className="w-full sm:w-auto" render={<Link href="/dashboard/appointments/new"><Plus className="size-4" />New Appointment</Link>} />
       </div>
 
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
         {cards.map((c, i) => (
           <StatCard key={c.label} label={c.label} value={c.value} icon={c.icon} tone={c.tone} index={i} />
         ))}

@@ -39,11 +39,11 @@ export default async function SuperAdminOverviewPage() {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-xl bg-gradient-to-br from-primary/[0.06] to-transparent px-5 py-4 ring-1 ring-foreground/5 dark:from-primary/[0.12]">
-        <h1 className="text-2xl font-semibold tracking-tight">Platform Overview</h1>
+      <div className="rounded-xl bg-gradient-to-br from-primary/[0.06] to-transparent px-4 py-4 ring-1 ring-foreground/5 sm:px-5 dark:from-primary/[0.12]">
+        <h1 className="text-xl font-semibold tracking-tight sm:text-2xl">Platform Overview</h1>
         <p className="text-sm text-muted-foreground">A snapshot of every hospital on the platform.</p>
       </div>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-4 lg:grid-cols-4">
         {cards.map((c, i) => (
           <StatCard key={c.label} label={c.label} value={c.value} icon={c.icon} tone={c.tone} index={i} />
         ))}

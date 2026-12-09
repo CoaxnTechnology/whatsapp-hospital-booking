@@ -44,7 +44,7 @@ export function EditPatientForm({ patient }: { patient: Patient }) {
         error={errors.mobileNumber?.message}
         {...register("mobileNumber")}
       />
-      <div className="grid grid-cols-2 gap-4">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <FormField label="Age" type="number" error={errors.age?.message} {...register("age")} />
         <FormField label="Gender" icon={<Users className="size-4" />} error={errors.gender?.message} {...register("gender")} />
       </div>

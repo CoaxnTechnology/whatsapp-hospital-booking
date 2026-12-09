@@ -52,8 +52,8 @@ export default async function HospitalsPage({
   return (
     <div className="space-y-6">
       <AutoRefresh intervalMs={20000} />
-      <div className="flex items-center justify-between gap-4 rounded-xl bg-gradient-to-br from-primary/10 via-primary/5 to-transparent p-5">
-        <div className="flex items-center gap-3">
+      <div className="flex flex-col items-stretch gap-4 rounded-xl bg-gradient-to-br from-primary/10 via-primary/5 to-transparent p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+        <div className="flex min-w-0 items-center gap-3">
           <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary/15 text-primary">
             <Building2 className="size-5" />
           </span>
@@ -66,6 +66,7 @@ export default async function HospitalsPage({
         </div>
         <Button
           size="lg"
+          className="w-full sm:w-auto"
           render={
             <Link href="/super-admin/hospitals/new">
               <Plus className="size-4" />
