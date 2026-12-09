@@ -1,0 +1,51 @@
+import java.util.Properties
+
+plugins {
+    id 'com.android.application'
+}
+
+// Release signing reads from android/keystore.properties, which is gitignored
+// and points at a keystore kept outside the repo entirely — see android/README.md.
+// Missing on a fresh checkout doesn't break debug builds, only `assembleRelease`.
+def keystorePropsFile = rootProject.file('keystore.properties')
+def keystoreProps = new Properties()
+if (keystorePropsFile.exists()) {
+    keystoreProps.load(new FileInputStream(keystorePropsFile))
+}
+
+android {
+    namespace 'com.coaxn.hospitallogin'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.coaxn.hospitallogin'
+        minSdk 23
+        targetSdk 35
+        versionCode 1
+        versionName '1.0.0'
+    }
+
+    signingConfigs {
+        release {
+            if (keystorePropsFile.exists()) {
+                storeFile file(keystoreProps['storeFile'])
+                storePassword keystoreProps['storePassword']
+                keyAlias keystoreProps['keyAlias']
+                keyPassword keystoreProps['keyPassword']
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            if (keystorePropsFile.exists()) {
+                signingConfig signingConfigs.release
+            }
+            minifyEnabled false
+        }
+    }
+}
+
+dependencies {
+    implementation 'androidx.core:core-splashscreen:1.0.1'
+}

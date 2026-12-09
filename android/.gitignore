@@ -1,0 +1,9 @@
+.gradle/
+local.properties
+/build/
+/app/build/
+
+# Release signing secrets — never committed.
+*.jks
+*.keystore
+keystore.properties
