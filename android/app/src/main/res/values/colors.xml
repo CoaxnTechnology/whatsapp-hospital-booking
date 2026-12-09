@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Matches the web app's --primary (oklch(0.5 0.19 258) ≈ #2563EB). -->
+    <!-- Matches the web app's "primary" color token (oklch(0.5 0.19 258), approx #2563EB). -->
     <color name="brand_blue">#2563EB</color>
     <color name="white">#FFFFFF</color>
 </resources>
