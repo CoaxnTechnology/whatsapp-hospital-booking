@@ -27,6 +27,7 @@ import android.widget.FrameLayout;
 import android.widget.TextView;
 
 import androidx.core.splashscreen.SplashScreen;
+import androidx.core.view.WindowCompat;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayDeque;
@@ -82,6 +83,11 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         SplashScreen.installSplashScreen(this);
         super.onCreate(savedInstanceState);
+        // Apps targeting SDK 35 go edge-to-edge by default on Android 15+, which
+        // otherwise draws the WebView's content (the page's own header/nav) behind
+        // the status bar. Opt back into the classic layout so content stays clear
+        // of the status/navigation bars.
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), true);
         getWindow().setStatusBarColor(Color.WHITE);
         getWindow().setNavigationBarColor(Color.WHITE);
         if (Build.VERSION.SDK_INT >= 23) {
