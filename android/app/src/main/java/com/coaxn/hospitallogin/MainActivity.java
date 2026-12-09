@@ -26,8 +26,11 @@ import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
 import android.widget.TextView;
 
+import androidx.core.graphics.Insets;
 import androidx.core.splashscreen.SplashScreen;
+import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import java.text.SimpleDateFormat;
 import java.util.ArrayDeque;
@@ -83,11 +86,13 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         SplashScreen.installSplashScreen(this);
         super.onCreate(savedInstanceState);
-        // Apps targeting SDK 35 go edge-to-edge by default on Android 15+, which
-        // otherwise draws the WebView's content (the page's own header/nav) behind
-        // the status bar. Opt back into the classic layout so content stays clear
-        // of the status/navigation bars.
-        WindowCompat.setDecorFitsSystemWindows(getWindow(), true);
+        // Android 15+ ignores setDecorFitsSystemWindows(true) for apps targeting
+        // SDK 35 — edge-to-edge is mandatory there, it can't be opted out of. So
+        // instead we go edge-to-edge on purpose and manually pad the root view by
+        // the real system bar insets below, which keeps the WebView's content (the
+        // page's own header/nav) clear of the status/navigation bars on every
+        // Android version.
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
         getWindow().setStatusBarColor(Color.WHITE);
         getWindow().setNavigationBarColor(Color.WHITE);
         if (Build.VERSION.SDK_INT >= 23) {
@@ -121,6 +126,12 @@ public class MainActivity extends Activity {
         diagnosticsParams.bottomMargin = dp(18);
         root.addView(diagnosticsButton, diagnosticsParams);
         setContentView(root);
+
+        ViewCompat.setOnApplyWindowInsetsListener(root, (view, insets) -> {
+            Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars());
+            view.setPadding(bars.left, bars.top, bars.right, bars.bottom);
+            return WindowInsetsCompat.CONSUMED;
+        });
 
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
