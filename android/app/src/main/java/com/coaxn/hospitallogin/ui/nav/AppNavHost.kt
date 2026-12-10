@@ -1,19 +1,32 @@
 package com.coaxn.hospitallogin.ui.nav
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
+import androidx.compose.material.icons.filled.LocalHospital
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
@@ -22,7 +35,9 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import coil.compose.AsyncImage
 import com.coaxn.hospitallogin.data.Session
+import com.coaxn.hospitallogin.network.absoluteUrl
 import com.coaxn.hospitallogin.ui.appointments.AppointmentsListScreen
 import com.coaxn.hospitallogin.ui.appointments.NewAppointmentScreen
 import com.coaxn.hospitallogin.ui.dashboard.DashboardScreen
@@ -49,11 +64,40 @@ fun AppNavHost(session: Session, onSignOut: () -> Unit) {
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination
     val isAdmin = session.role == "HOSPITAL_ADMIN"
+    val isStaff = session.role == "HOSPITAL_ADMIN" || session.role == "RECEPTIONIST"
+    val brandingViewModel: HospitalBrandingViewModel = viewModel()
+    val logoUrl by brandingViewModel.logoUrl.collectAsState()
+
+    LaunchedEffect(Unit) { if (isStaff) brandingViewModel.load() }
 
     Scaffold(
         topBar = {
             TopAppBar(
                 title = { Text(session.hospitalName ?: "Coaxn Hospital") },
+                navigationIcon = {
+                    Box(
+                        modifier = Modifier.padding(start = 12.dp).size(32.dp).clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primaryContainer),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        val logo = absoluteUrl(logoUrl)
+                        if (logo != null) {
+                            AsyncImage(
+                                model = logo,
+                                contentDescription = "Hospital logo",
+                                modifier = Modifier.size(32.dp).clip(CircleShape),
+                                contentScale = ContentScale.Crop,
+                            )
+                        } else {
+                            Icon(
+                                Icons.Filled.LocalHospital,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                modifier = Modifier.size(18.dp),
+                            )
+                        }
+                    }
+                },
                 actions = {
                     IconButton(onClick = onSignOut) {
                         Icon(Icons.AutoMirrored.Filled.Logout, contentDescription = "Sign out")

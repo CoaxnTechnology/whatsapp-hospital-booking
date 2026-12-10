@@ -13,7 +13,13 @@ import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
 import java.util.concurrent.TimeUnit
 
-private const val BASE_URL = "https://hospital.coaxn.com/"
+const val BASE_URL = "https://hospital.coaxn.com/"
+
+fun absoluteUrl(path: String?): String? {
+    if (path.isNullOrBlank()) return null
+    if (path.startsWith("http://") || path.startsWith("https://")) return path
+    return BASE_URL.trimEnd('/') + "/" + path.trimStart('/')
+}
 
 private class AuthInterceptor(private val sessionStore: SessionStore) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {

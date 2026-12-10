@@ -9,6 +9,7 @@ import com.coaxn.hospitallogin.network.CustomMenuItemDto
 import com.coaxn.hospitallogin.network.CustomMenuItemRequest
 import com.coaxn.hospitallogin.network.HospitalDto
 import com.coaxn.hospitallogin.network.HospitalRequest
+import com.coaxn.hospitallogin.network.MessageTemplateDto
 import com.coaxn.hospitallogin.network.MessageTemplateRequest
 import com.coaxn.hospitallogin.ui.common.UiState
 import com.coaxn.hospitallogin.ui.common.retrofitErrorMessage
@@ -27,8 +28,8 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     private val _profile = MutableStateFlow<UiState<HospitalDto>>(UiState.Loading)
     val profile: StateFlow<UiState<HospitalDto>> = _profile.asStateFlow()
 
-    private val _templates = MutableStateFlow<Map<String, String>>(emptyMap())
-    val templates: StateFlow<Map<String, String>> = _templates.asStateFlow()
+    private val _templates = MutableStateFlow<List<MessageTemplateDto>>(emptyList())
+    val templates: StateFlow<List<MessageTemplateDto>> = _templates.asStateFlow()
 
     private val _customMenuItems = MutableStateFlow<List<CustomMenuItemDto>>(emptyList())
     val customMenuItems: StateFlow<List<CustomMenuItemDto>> = _customMenuItems.asStateFlow()
@@ -99,7 +100,14 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun loadTemplates() {
         viewModelScope.launch {
             runCatching { api.getMessageTemplates() }
-                .onSuccess { response -> response.body()?.let { _templates.value = it } }
+                .onSuccess { response ->
+                    if (response.isSuccessful) {
+                        response.body()?.let { _templates.value = it }
+                    } else {
+                        _actionError.value = retrofitErrorMessage(response.code(), response.errorBody()?.string())
+                    }
+                }
+                .onFailure { _actionError.value = it.message ?: "Could not load message templates" }
         }
     }
 
@@ -120,7 +128,14 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun loadCustomMenuItems() {
         viewModelScope.launch {
             runCatching { api.listCustomMenuItems() }
-                .onSuccess { response -> response.body()?.let { _customMenuItems.value = it } }
+                .onSuccess { response ->
+                    if (response.isSuccessful) {
+                        response.body()?.let { _customMenuItems.value = it }
+                    } else {
+                        _actionError.value = retrofitErrorMessage(response.code(), response.errorBody()?.string())
+                    }
+                }
+                .onFailure { _actionError.value = it.message ?: "Could not load custom menu items" }
         }
     }
 

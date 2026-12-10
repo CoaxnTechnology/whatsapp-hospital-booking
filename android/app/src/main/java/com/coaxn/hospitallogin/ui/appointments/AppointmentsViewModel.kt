@@ -19,6 +19,8 @@ import kotlinx.coroutines.launch
 
 data class AppointmentFilters(
     val date: String? = null,
+    val dateFrom: String? = null,
+    val dateTo: String? = null,
     val doctorId: String? = null,
     val status: String? = null,
     val search: String? = null,
@@ -39,6 +41,8 @@ class AppointmentsListViewModel(application: Application) : AndroidViewModel(app
     private val _actionError = MutableStateFlow<String?>(null)
     val actionError: StateFlow<String?> = _actionError.asStateFlow()
 
+    private var searchJob: kotlinx.coroutines.Job? = null
+
     init {
         loadDoctors()
         load()
@@ -57,6 +61,15 @@ class AppointmentsListViewModel(application: Application) : AndroidViewModel(app
         load()
     }
 
+    fun setSearch(query: String) {
+        searchJob?.cancel()
+        searchJob = viewModelScope.launch {
+            kotlinx.coroutines.delay(300)
+            _filters.value = _filters.value.copy(search = query.ifBlank { null })
+            load()
+        }
+    }
+
     fun load() {
         _state.value = UiState.Loading
         val f = _filters.value
@@ -64,6 +77,8 @@ class AppointmentsListViewModel(application: Application) : AndroidViewModel(app
             try {
                 val response = api.listAppointments(
                     date = f.date,
+                    dateFrom = f.dateFrom,
+                    dateTo = f.dateTo,
                     doctorId = f.doctorId,
                     status = f.status,
                     search = f.search,

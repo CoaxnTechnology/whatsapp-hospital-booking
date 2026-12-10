@@ -115,7 +115,7 @@ interface ApiService {
     suspend fun removeLogo(): Response<Unit>
 
     @GET("api/mobile/settings/message-templates")
-    suspend fun getMessageTemplates(): Response<Map<String, String>>
+    suspend fun getMessageTemplates(): Response<List<MessageTemplateDto>>
 
     @PUT("api/mobile/settings/message-templates")
     suspend fun saveMessageTemplate(@Body body: MessageTemplateRequest): Response<Unit>

@@ -137,6 +137,8 @@ data class DashboardResponse(
     val activeDoctorsCount: Int,
     val totalPatientsCount: Int,
     val trend: List<TrendPointDto>,
+    val hospitalName: String? = null,
+    val logoUrl: String? = null,
 )
 
 @JsonClass(generateAdapter = true)
@@ -334,3 +336,12 @@ data class CustomMenuItemRequest(val title: String, val replyMessage: String)
 
 @JsonClass(generateAdapter = true)
 data class MessageTemplateRequest(val key: String, val body: String)
+
+@JsonClass(generateAdapter = true)
+data class MessageTemplateDto(
+    val key: String,
+    val label: String,
+    val variables: List<String>,
+    val body: String,
+    val isCustomized: Boolean,
+)
