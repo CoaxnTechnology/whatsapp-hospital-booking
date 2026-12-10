@@ -12,24 +12,23 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.automirrored.filled.Message
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.ListAlt
 import androidx.compose.material.icons.filled.LocalHospital
+import androidx.compose.material.icons.filled.Chat
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -38,36 +37,41 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil.compose.AsyncImage
-import com.coaxn.hospitallogin.network.CustomMenuItemDto
 import com.coaxn.hospitallogin.network.HospitalDto
-import com.coaxn.hospitallogin.network.MessageTemplateDto
 import com.coaxn.hospitallogin.network.absoluteUrl
 import com.coaxn.hospitallogin.ui.common.FullScreenError
 import com.coaxn.hospitallogin.ui.common.FullScreenLoading
+import com.coaxn.hospitallogin.ui.common.StatusChip
 import com.coaxn.hospitallogin.ui.common.UiState
 import com.coaxn.hospitallogin.ui.theme.BrandBlue
+import java.text.SimpleDateFormat
+import java.util.Locale
 
 @Composable
-fun SettingsScreen(viewModel: SettingsViewModel = viewModel()) {
+fun SettingsScreen(
+    onOpenWhatsapp: () -> Unit,
+    onOpenTemplates: () -> Unit,
+    onOpenCustomMenu: () -> Unit,
+    viewModel: SettingsViewModel = viewModel(),
+) {
     val profileState by viewModel.profile.collectAsState()
-    val templates by viewModel.templates.collectAsState()
-    val customMenuItems by viewModel.customMenuItems.collectAsState()
     val actionError by viewModel.actionError.collectAsState()
 
     when (val s = profileState) {
         is UiState.Loading -> FullScreenLoading()
         is UiState.Error -> FullScreenError(s.message, onRetry = viewModel::loadProfile)
-        is UiState.Success -> SettingsContent(s.data, templates, customMenuItems, actionError, viewModel)
+        is UiState.Success -> SettingsContent(s.data, actionError, viewModel, onOpenWhatsapp, onOpenTemplates, onOpenCustomMenu)
     }
 }
 
 @Composable
-private fun SectionCard(title: String, content: @Composable () -> Unit) {
+internal fun SectionCard(title: String, content: @Composable () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
@@ -80,13 +84,23 @@ private fun SectionCard(title: String, content: @Composable () -> Unit) {
     }
 }
 
+private fun memberSinceLabel(iso: String): String = try {
+    val parser = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+    parser.timeZone = java.util.TimeZone.getTimeZone("UTC")
+    val date = parser.parse(iso.take(10))
+    SimpleDateFormat("MMM yyyy", Locale.US).format(date!!)
+} catch (e: Exception) {
+    iso.take(10)
+}
+
 @Composable
 private fun SettingsContent(
     hospital: HospitalDto,
-    templates: List<MessageTemplateDto>,
-    customMenuItems: List<CustomMenuItemDto>,
     actionError: String?,
     viewModel: SettingsViewModel,
+    onOpenWhatsapp: () -> Unit,
+    onOpenTemplates: () -> Unit,
+    onOpenCustomMenu: () -> Unit,
 ) {
     val logoPicker = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
         if (uri != null) viewModel.uploadLogo(uri)
@@ -99,13 +113,23 @@ private fun SettingsContent(
     var phone by remember(hospital.id) { mutableStateOf(hospital.phone ?: "") }
     var timezone by remember(hospital.id) { mutableStateOf(hospital.timezone) }
 
-    var newMenuTitle by remember { mutableStateOf("") }
-    var newMenuReply by remember { mutableStateOf("") }
+    val connected = hospital.whatsappAccount?.status == "CONNECTED"
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        item {
+            Column {
+                Text("Hospital Settings", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                Text(
+                    "Manage your hospital's profile and integrations.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+
         item {
             if (actionError != null) {
                 Text(actionError, color = MaterialTheme.colorScheme.error)
@@ -162,94 +186,92 @@ private fun SettingsContent(
         }
 
         item {
-            SectionCard("Message Templates") {
-                if (templates.isEmpty()) {
-                    Text("Loading templates…", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        templates.forEach { template ->
-                            TemplateRow(
-                                template = template,
-                                onSave = { viewModel.saveTemplate(template.key, it) },
-                                onReset = { viewModel.resetTemplate(template.key) },
-                            )
-                        }
-                    }
+            SectionCard("Account overview") {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("Status", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                    StatusChip(hospital.status)
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("Subscription", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                    StatusChip(hospital.subscriptionStatus)
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("Member since", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
+                    Text(memberSinceLabel(hospital.createdAt), fontWeight = FontWeight.SemiBold)
                 }
             }
         }
 
         item {
-            SectionCard("Custom WhatsApp Menu") {
-                if (customMenuItems.isEmpty()) {
-                    Text("No custom menu items yet.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                } else {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        customMenuItems.forEach { item -> CustomMenuRow(item, onDelete = { viewModel.deleteCustomMenuItem(item.id) }) }
-                    }
-                }
+            SettingsNavRow(
+                icon = Icons.Filled.Chat,
+                iconTint = if (connected) Color(0xFF059669) else MaterialTheme.colorScheme.onSurfaceVariant,
+                iconBackground = if (connected) Color(0xFFD1FAE5) else MaterialTheme.colorScheme.surfaceVariant,
+                title = "WhatsApp Connection",
+                subtitle = if (connected) "Connected · ${hospital.whatsappAccount?.phoneNumber}" else "Not connected yet",
+                onClick = onOpenWhatsapp,
+            )
+        }
 
-                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
+        item {
+            SettingsNavRow(
+                icon = Icons.AutoMirrored.Filled.Message,
+                iconTint = Color(0xFF2563EB),
+                iconBackground = Color(0xFFDBEAFE),
+                title = "Message Wording",
+                subtitle = "Customize what the WhatsApp bot says to patients",
+                onClick = onOpenTemplates,
+            )
+        }
 
-                OutlinedTextField(newMenuTitle, { newMenuTitle = it }, label = { Text("New menu item title") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                OutlinedTextField(newMenuReply, { newMenuReply = it }, label = { Text("Reply message") }, modifier = Modifier.fillMaxWidth())
-                Button(
-                    onClick = {
-                        if (newMenuTitle.isNotBlank() && newMenuReply.isNotBlank()) {
-                            viewModel.addCustomMenuItem(newMenuTitle, newMenuReply)
-                            newMenuTitle = ""
-                            newMenuReply = ""
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(),
-                ) { Text("Add Menu Item") }
-            }
+        item {
+            SettingsNavRow(
+                icon = Icons.Filled.ListAlt,
+                iconTint = Color(0xFF7C3AED),
+                iconBackground = Color(0xFFEDE9FE),
+                title = "Custom Menu Items",
+                subtitle = "Add your own extra WhatsApp menu buttons",
+                onClick = onOpenCustomMenu,
+            )
         }
     }
 }
 
 @Composable
-private fun TemplateRow(template: MessageTemplateDto, onSave: (String) -> Unit, onReset: () -> Unit) {
-    var text by remember(template.key, template.body) { mutableStateOf(template.body) }
+private fun SettingsNavRow(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    iconTint: Color,
+    iconBackground: Color,
+    title: String,
+    subtitle: String,
+    onClick: () -> Unit,
+) {
     Card(
+        onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f)),
+        shape = RoundedCornerShape(16.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(template.label, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                if (template.isCustomized) {
-                    Text("Customized", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary)
-                }
+        Row(
+            modifier = Modifier.padding(16.dp).fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Box(
+                modifier = Modifier.size(36.dp).clip(CircleShape).background(iconBackground),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(18.dp))
             }
-            if (template.variables.isNotEmpty()) {
-                Text(
-                    "Variables: ${template.variables.joinToString(", ") { "{{$it}}" }}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            OutlinedTextField(text, { text = it }, modifier = Modifier.fillMaxWidth())
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { onSave(text) }) { Text("Save") }
-                OutlinedButton(onClick = onReset) { Text("Reset to default") }
-            }
-        }
-    }
-}
-
-@Composable
-private fun CustomMenuRow(item: CustomMenuItemDto, onDelete: () -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(12.dp)) {
-        Row(Modifier.padding(12.dp).fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(item.title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-                Text(item.replyMessage, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             }
-            IconButton(onClick = onDelete) {
-                Icon(Icons.Filled.Delete, contentDescription = "Remove")
-            }
+            Icon(
+                Icons.Filled.ChevronRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }

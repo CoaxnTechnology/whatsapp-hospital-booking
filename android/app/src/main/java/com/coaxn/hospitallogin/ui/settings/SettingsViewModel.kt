@@ -39,8 +39,6 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     init {
         loadProfile()
-        loadTemplates()
-        loadCustomMenuItems()
     }
 
     fun loadProfile() {

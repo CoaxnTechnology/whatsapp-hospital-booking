@@ -46,7 +46,10 @@ import com.coaxn.hospitallogin.ui.doctors.DoctorsListScreen
 import com.coaxn.hospitallogin.ui.doctors.NewDoctorScreen
 import com.coaxn.hospitallogin.ui.patients.PatientDetailScreen
 import com.coaxn.hospitallogin.ui.patients.PatientsListScreen
+import com.coaxn.hospitallogin.ui.settings.CustomMenuScreen
+import com.coaxn.hospitallogin.ui.settings.MessageTemplatesScreen
 import com.coaxn.hospitallogin.ui.settings.SettingsScreen
+import com.coaxn.hospitallogin.ui.settings.WhatsappConnectionScreen
 import com.coaxn.hospitallogin.ui.superadmin.HospitalDetailScreen
 import com.coaxn.hospitallogin.ui.superadmin.HospitalsListScreen
 import com.coaxn.hospitallogin.ui.superadmin.NewHospitalScreen
@@ -193,7 +196,16 @@ fun AppNavHost(session: Session, onSignOut: () -> Unit) {
                 UserDetailScreen(userId = userId)
             }
 
-            composable(Routes.SETTINGS) { SettingsScreen() }
+            composable(Routes.SETTINGS) {
+                SettingsScreen(
+                    onOpenWhatsapp = { navController.navigate(Routes.SETTINGS_WHATSAPP) },
+                    onOpenTemplates = { navController.navigate(Routes.SETTINGS_TEMPLATES) },
+                    onOpenCustomMenu = { navController.navigate(Routes.SETTINGS_CUSTOM_MENU) },
+                )
+            }
+            composable(Routes.SETTINGS_WHATSAPP) { WhatsappConnectionScreen() }
+            composable(Routes.SETTINGS_TEMPLATES) { MessageTemplatesScreen() }
+            composable(Routes.SETTINGS_CUSTOM_MENU) { CustomMenuScreen() }
 
             composable(Routes.SUPER_OVERVIEW) { OverviewScreen() }
             composable(Routes.SUPER_HOSPITALS) {
