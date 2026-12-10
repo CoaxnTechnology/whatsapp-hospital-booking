@@ -14,17 +14,16 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.EventBusy
 import androidx.compose.material.icons.filled.Groups
 import androidx.compose.material.icons.filled.HowToReg
 import androidx.compose.material.icons.filled.LocalHospital
 import androidx.compose.material.icons.filled.PersonOff
 import androidx.compose.material.icons.filled.Today
-import androidx.compose.material.icons.filled.EventBusy
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -35,19 +34,29 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.coaxn.hospitallogin.network.AppointmentDto
 import com.coaxn.hospitallogin.network.DashboardResponse
+import com.coaxn.hospitallogin.network.DashboardSummaryDto
+import com.coaxn.hospitallogin.network.TrendPointDto
 import com.coaxn.hospitallogin.ui.common.EmptyState
 import com.coaxn.hospitallogin.ui.common.FullScreenError
 import com.coaxn.hospitallogin.ui.common.FullScreenLoading
 import com.coaxn.hospitallogin.ui.common.StatusChip
 import com.coaxn.hospitallogin.ui.common.UiState
+import java.text.SimpleDateFormat
+import java.util.Locale
+import kotlin.math.ceil
 
 private data class Stat(val label: String, val value: Int, val icon: ImageVector, val tint: Color, val tintBg: Color)
 
@@ -62,6 +71,21 @@ private val StatColors = listOf(
     Color(0xFF4F46E5) to Color(0xFFE0E7FF),
     Color(0xFF65A30D) to Color(0xFFECFCCB),
 )
+
+private val ISO_FORMAT = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+private val TREND_LABEL_FORMAT = SimpleDateFormat("d MMM", Locale.US)
+
+private fun formatTrendLabel(iso: String): String =
+    try {
+        TREND_LABEL_FORMAT.format(ISO_FORMAT.parse(iso.take(10))!!)
+    } catch (e: Exception) {
+        iso
+    }
+
+private fun niceMax(maxValue: Int, steps: Int): Int {
+    if (maxValue <= 0) return steps
+    return (ceil(maxValue.toDouble() / steps).toInt().coerceAtLeast(1)) * steps
+}
 
 @Composable
 fun DashboardScreen(viewModel: DashboardViewModel = viewModel()) {
@@ -109,7 +133,20 @@ private fun DashboardContent(data: DashboardResponse) {
             ) {
                 Column(Modifier.padding(16.dp)) {
                     Text("Appointments — last 14 days", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                    TrendChart(data.trend.map { it.count }, modifier = Modifier.fillMaxWidth().height(110.dp).padding(top = 16.dp))
+                    TrendBarChart(data.trend, modifier = Modifier.fillMaxWidth().height(220.dp).padding(top = 16.dp))
+                }
+            }
+        }
+
+        item(span = { GridItemSpan(2) }) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
+            ) {
+                Column(Modifier.padding(16.dp)) {
+                    Text("Today's status breakdown", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                    StatusBreakdownChart(data.summary, modifier = Modifier.fillMaxWidth().height(200.dp).padding(top = 16.dp))
                 }
             }
         }
@@ -121,7 +158,7 @@ private fun DashboardContent(data: DashboardResponse) {
         if (data.todaysAppointments.isEmpty()) {
             item(span = { GridItemSpan(2) }) { EmptyState("No appointments today.") }
         } else {
-            items(data.todaysAppointments) { appt -> AppointmentRow(appt) }
+            items(data.todaysAppointments, span = { GridItemSpan(2) }) { appt -> AppointmentRow(appt) }
         }
     }
 }
@@ -165,16 +202,18 @@ private fun AppointmentRow(appointment: AppointmentDto) {
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
         ) {
-            Column(Modifier.weight(1f)) {
+            Column(Modifier.weight(1f).padding(end = 12.dp)) {
                 Text(
                     "${appointment.startTime} · ${appointment.patient?.name ?: "Unknown patient"}",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
                 )
                 Text(
                     appointment.doctor?.name ?: "",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
                 )
             }
             StatusChip(appointment.status)
@@ -183,30 +222,109 @@ private fun AppointmentRow(appointment: AppointmentDto) {
 }
 
 @Composable
-private fun TrendChart(values: List<Int>, modifier: Modifier = Modifier) {
-    val lineColor = MaterialTheme.colorScheme.primary
-    val fillBrushTop = lineColor.copy(alpha = 0.35f)
-    val fillBrushBottom = lineColor.copy(alpha = 0.02f)
+private fun TrendBarChart(trend: List<TrendPointDto>, modifier: Modifier = Modifier) {
+    val barColor = MaterialTheme.colorScheme.primary
+    val gridColor = MaterialTheme.colorScheme.outlineVariant
+    val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val textMeasurer = rememberTextMeasurer()
+    val density = LocalDensity.current
 
     Canvas(modifier = modifier) {
-        if (values.isEmpty()) return@Canvas
-        val maxValue = (values.maxOrNull() ?: 0).coerceAtLeast(1)
-        val stepX = size.width / (values.size - 1).coerceAtLeast(1)
-        val points = values.mapIndexed { index, value ->
-            Offset(index * stepX, size.height - (value.toFloat() / maxValue) * size.height * 0.9f)
+        if (trend.isEmpty()) return@Canvas
+        val values = trend.map { it.count }
+        val steps = 4
+        val maxValue = niceMax(values.maxOrNull() ?: 0, steps)
+
+        val leftMargin = with(density) { 22.dp.toPx() }
+        val bottomMargin = with(density) { 18.dp.toPx() }
+        val chartWidth = size.width - leftMargin
+        val chartHeight = size.height - bottomMargin
+
+        for (i in 0..steps) {
+            val value = maxValue * i / steps
+            val y = chartHeight - (chartHeight * i / steps)
+            drawLine(gridColor, Offset(leftMargin, y), Offset(size.width, y), strokeWidth = 1.5f)
+            val label = textMeasurer.measure(value.toString(), style = TextStyle(fontSize = 10.sp, color = labelColor))
+            drawText(label, topLeft = Offset(0f, (y - label.size.height / 2).coerceAtLeast(0f)))
         }
 
-        val fillPath = androidx.compose.ui.graphics.Path().apply {
-            moveTo(points.first().x, size.height)
-            points.forEach { lineTo(it.x, it.y) }
-            lineTo(points.last().x, size.height)
-            close()
+        val slotWidth = chartWidth / values.size
+        val barWidth = slotWidth * 0.5f
+        values.forEachIndexed { index, value ->
+            val barHeight = if (maxValue == 0) 0f else (value.toFloat() / maxValue) * chartHeight
+            val x = leftMargin + index * slotWidth + (slotWidth - barWidth) / 2
+            drawRect(
+                color = barColor,
+                topLeft = Offset(x, chartHeight - barHeight),
+                size = Size(barWidth, barHeight),
+            )
         }
-        drawPath(fillPath, brush = Brush.verticalGradient(listOf(fillBrushTop, fillBrushBottom)))
 
-        for (i in 0 until points.size - 1) {
-            drawLine(color = lineColor, start = points[i], end = points[i + 1], strokeWidth = 6f, cap = androidx.compose.ui.graphics.StrokeCap.Round)
+        val labelEvery = (values.size / 5).coerceAtLeast(1)
+        trend.forEachIndexed { index, point ->
+            if (index % labelEvery == 0) {
+                val text = formatTrendLabel(point.date)
+                val measured = textMeasurer.measure(text, style = TextStyle(fontSize = 9.sp, color = labelColor))
+                val x = (leftMargin + index * slotWidth + slotWidth / 2 - measured.size.width / 2)
+                    .coerceIn(leftMargin, size.width - measured.size.width)
+                drawText(measured, topLeft = Offset(x, chartHeight + 4))
+            }
         }
-        points.forEach { drawCircle(color = lineColor, radius = 6f, center = it) }
+    }
+}
+
+@Composable
+private fun StatusBreakdownChart(summary: DashboardSummaryDto, modifier: Modifier = Modifier) {
+    val labelColor = MaterialTheme.colorScheme.onSurfaceVariant
+    val gridColor = MaterialTheme.colorScheme.outlineVariant
+    val textMeasurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+
+    val bars = listOf(
+        Triple("Confirmed", summary.confirmed, Color(0xFF1D4ED8)),
+        Triple("Arrived", summary.arrived, Color(0xFFB45309)),
+        Triple("Completed", summary.completed, Color(0xFF047857)),
+        Triple("Cancelled", summary.cancelled, Color(0xFFB91C1C)),
+        Triple("No-show", summary.noShow, Color(0xFF374151)),
+    )
+
+    Canvas(modifier = modifier) {
+        val steps = 4
+        val maxValue = niceMax(bars.maxOf { it.second }, steps)
+
+        val leftMargin = with(density) { 78.dp.toPx() }
+        val bottomMargin = with(density) { 18.dp.toPx() }
+        val chartWidth = size.width - leftMargin
+        val chartHeight = size.height - bottomMargin
+        val rowHeight = chartHeight / bars.size
+
+        for (i in 0..steps) {
+            val x = leftMargin + chartWidth * i / steps
+            drawLine(gridColor, Offset(x, 0f), Offset(x, chartHeight), strokeWidth = 1.5f)
+            val label = textMeasurer.measure((maxValue * i / steps).toString(), style = TextStyle(fontSize = 10.sp, color = labelColor))
+            val labelX = (x - label.size.width / 2).coerceIn(0f, size.width - label.size.width)
+            drawText(label, topLeft = Offset(labelX, chartHeight + 4))
+        }
+
+        bars.forEachIndexed { index, (label, value, color) ->
+            val barHeight = rowHeight * 0.4f
+            val y = rowHeight * index + (rowHeight - barHeight) / 2
+            val barWidth = if (maxValue == 0) 0f else (value.toFloat() / maxValue) * chartWidth
+
+            val labelMeasured = textMeasurer.measure(label, style = TextStyle(fontSize = 11.sp, color = labelColor))
+            drawText(labelMeasured, topLeft = Offset(0f, y + barHeight / 2 - labelMeasured.size.height / 2))
+
+            drawRoundRect(
+                color = color,
+                topLeft = Offset(leftMargin, y),
+                size = Size(barWidth.coerceAtLeast(0f), barHeight),
+                cornerRadius = androidx.compose.ui.geometry.CornerRadius(6f, 6f),
+            )
+
+            if (value > 0) {
+                val valueMeasured = textMeasurer.measure(value.toString(), style = TextStyle(fontSize = 11.sp, color = labelColor))
+                drawText(valueMeasured, topLeft = Offset(leftMargin + barWidth + 6, y + barHeight / 2 - valueMeasured.size.height / 2))
+            }
+        }
     }
 }
