@@ -113,9 +113,9 @@ fun AppNavHost(session: Session, onSignOut: () -> Unit) {
                         selected = selected,
                         onClick = {
                             navController.navigate(destination.route) {
-                                popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+                                popUpTo(navController.graph.findStartDestination().id) { saveState = false }
                                 launchSingleTop = true
-                                restoreState = true
+                                restoreState = false
                             }
                         },
                         icon = { Icon(destination.icon, contentDescription = destination.label) },
