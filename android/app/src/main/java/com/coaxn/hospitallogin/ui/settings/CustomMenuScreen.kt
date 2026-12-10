@@ -17,6 +17,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,14 +40,29 @@ import com.coaxn.hospitallogin.network.CustomMenuItemDto
 fun CustomMenuScreen(viewModel: SettingsViewModel = viewModel()) {
     val customMenuItems by viewModel.customMenuItems.collectAsState()
     val actionError by viewModel.actionError.collectAsState()
+    val actionSuccess by viewModel.actionSuccess.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(Unit) { viewModel.loadCustomMenuItems() }
+    LaunchedEffect(actionSuccess) {
+        actionSuccess?.let {
+            snackbarHostState.showSnackbar(it)
+            viewModel.consumeActionSuccess()
+        }
+    }
 
     var newMenuTitle by remember { mutableStateOf("") }
     var newMenuReply by remember { mutableStateOf("") }
 
+    Scaffold(
+        snackbarHost = {
+            SnackbarHost(snackbarHostState) { data ->
+                Snackbar(data, containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)
+            }
+        },
+    ) { scaffoldPadding ->
     LazyColumn(
-        modifier = Modifier.fillMaxSize().padding(16.dp),
+        modifier = Modifier.fillMaxSize().padding(scaffoldPadding).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         item {
@@ -86,6 +105,7 @@ fun CustomMenuScreen(viewModel: SettingsViewModel = viewModel()) {
                 ) { Text("Add Menu Item") }
             }
         }
+    }
     }
 }
 

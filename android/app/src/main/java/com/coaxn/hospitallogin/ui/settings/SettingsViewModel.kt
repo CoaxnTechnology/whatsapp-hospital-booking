@@ -37,6 +37,13 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     private val _actionError = MutableStateFlow<String?>(null)
     val actionError: StateFlow<String?> = _actionError.asStateFlow()
 
+    private val _actionSuccess = MutableStateFlow<String?>(null)
+    val actionSuccess: StateFlow<String?> = _actionSuccess.asStateFlow()
+
+    fun consumeActionSuccess() {
+        _actionSuccess.value = null
+    }
+
     init {
         loadProfile()
     }
@@ -62,7 +69,12 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
         viewModelScope.launch {
             runCatching { api.updateHospitalProfile(HospitalRequest(name, address, contactPerson, email, phone, timezone)) }
                 .onSuccess { response ->
-                    if (response.isSuccessful) loadProfile() else _actionError.value = retrofitErrorMessage(response.code(), response.errorBody()?.string())
+                    if (response.isSuccessful) {
+                        loadProfile()
+                        _actionSuccess.value = "Profile saved"
+                    } else {
+                        _actionError.value = retrofitErrorMessage(response.code(), response.errorBody()?.string())
+                    }
                 }
                 .onFailure { _actionError.value = it.message ?: "Could not save changes" }
         }
@@ -82,7 +94,12 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                     "logo", tempFile.name, tempFile.asRequestBody("image/*".toMediaTypeOrNull()),
                 )
                 val response = api.uploadLogo(part)
-                if (response.isSuccessful) loadProfile() else _actionError.value = retrofitErrorMessage(response.code(), response.errorBody()?.string())
+                if (response.isSuccessful) {
+                    loadProfile()
+                    _actionSuccess.value = "Logo updated"
+                } else {
+                    _actionError.value = retrofitErrorMessage(response.code(), response.errorBody()?.string())
+                }
             } catch (e: Exception) {
                 _actionError.value = e.message ?: "Could not upload logo"
             }
@@ -91,7 +108,11 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     fun removeLogo() {
         viewModelScope.launch {
-            runCatching { api.removeLogo() }.onSuccess { loadProfile() }
+            runCatching { api.removeLogo() }
+                .onSuccess {
+                    loadProfile()
+                    _actionSuccess.value = "Logo removed"
+                }
         }
     }
 
@@ -112,14 +133,22 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun saveTemplate(key: String, body: String) {
         viewModelScope.launch {
             runCatching { api.saveMessageTemplate(MessageTemplateRequest(key, body)) }
-                .onSuccess { loadTemplates() }
+                .onSuccess {
+                    loadTemplates()
+                    _actionSuccess.value = "Template saved"
+                }
                 .onFailure { _actionError.value = it.message ?: "Could not save template" }
         }
     }
 
     fun resetTemplate(key: String) {
         viewModelScope.launch {
-            runCatching { api.resetMessageTemplate(key) }.onSuccess { loadTemplates() }
+            runCatching { api.resetMessageTemplate(key) }
+                .onSuccess {
+                    loadTemplates()
+                    _actionSuccess.value = "Template reset to default"
+                }
+                .onFailure { _actionError.value = it.message ?: "Could not reset template" }
         }
     }
 
@@ -140,14 +169,22 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
     fun addCustomMenuItem(title: String, replyMessage: String) {
         viewModelScope.launch {
             runCatching { api.createCustomMenuItem(CustomMenuItemRequest(title, replyMessage)) }
-                .onSuccess { loadCustomMenuItems() }
+                .onSuccess {
+                    loadCustomMenuItems()
+                    _actionSuccess.value = "Menu item added"
+                }
                 .onFailure { _actionError.value = it.message ?: "Could not add menu item" }
         }
     }
 
     fun deleteCustomMenuItem(id: String) {
         viewModelScope.launch {
-            runCatching { api.deleteCustomMenuItem(id) }.onSuccess { loadCustomMenuItems() }
+            runCatching { api.deleteCustomMenuItem(id) }
+                .onSuccess {
+                    loadCustomMenuItems()
+                    _actionSuccess.value = "Menu item removed"
+                }
+                .onFailure { _actionError.value = it.message ?: "Could not remove menu item" }
         }
     }
 }

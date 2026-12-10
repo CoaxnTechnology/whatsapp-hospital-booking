@@ -1,13 +1,13 @@
 package com.coaxn.hospitallogin.ui.nav
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Dashboard
-import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Badge
+import androidx.compose.material.icons.filled.EventAvailable
 import androidx.compose.material.icons.filled.LocalHospital
-import androidx.compose.material.icons.filled.ManageAccounts
+import androidx.compose.material.icons.filled.MedicalServices
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.SpaceDashboard
 import androidx.compose.material.icons.filled.Chat
 import androidx.compose.ui.graphics.vector.ImageVector
 
@@ -43,23 +43,23 @@ object Routes {
 
 fun destinationsForRole(role: String): List<Destination> = when (role) {
     "SUPER_ADMIN" -> listOf(
-        Destination(Routes.SUPER_OVERVIEW, "Overview", Icons.Filled.Dashboard),
+        Destination(Routes.SUPER_OVERVIEW, "Overview", Icons.Filled.SpaceDashboard),
         Destination(Routes.SUPER_HOSPITALS, "Hospitals", Icons.Filled.LocalHospital),
         Destination(Routes.SUPER_WHATSAPP, "WhatsApp", Icons.Filled.Chat),
     )
     "HOSPITAL_ADMIN" -> listOf(
-        Destination(Routes.DASHBOARD, "Home", Icons.Filled.Dashboard),
-        Destination(Routes.APPOINTMENTS, "Appts", Icons.Filled.CalendarMonth),
+        Destination(Routes.DASHBOARD, "Home", Icons.Filled.SpaceDashboard),
+        Destination(Routes.APPOINTMENTS, "Appts", Icons.Filled.EventAvailable),
         Destination(Routes.PATIENTS, "Patients", Icons.Filled.People),
-        Destination(Routes.DOCTORS, "Doctors", Icons.Filled.LocalHospital),
-        Destination(Routes.USERS, "Staff", Icons.Filled.Groups),
+        Destination(Routes.DOCTORS, "Doctors", Icons.Filled.MedicalServices),
+        Destination(Routes.USERS, "Staff", Icons.Filled.Badge),
         Destination(Routes.SETTINGS, "Settings", Icons.Filled.Settings),
     )
     else -> listOf(
-        Destination(Routes.DASHBOARD, "Home", Icons.Filled.Dashboard),
-        Destination(Routes.APPOINTMENTS, "Appts", Icons.Filled.CalendarMonth),
+        Destination(Routes.DASHBOARD, "Home", Icons.Filled.SpaceDashboard),
+        Destination(Routes.APPOINTMENTS, "Appts", Icons.Filled.EventAvailable),
         Destination(Routes.PATIENTS, "Patients", Icons.Filled.People),
-        Destination(Routes.DOCTORS, "Doctors", Icons.Filled.ManageAccounts),
+        Destination(Routes.DOCTORS, "Doctors", Icons.Filled.MedicalServices),
     )
 }
 

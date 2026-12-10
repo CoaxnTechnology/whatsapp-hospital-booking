@@ -15,6 +15,10 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -35,30 +39,46 @@ import com.coaxn.hospitallogin.ui.common.EmptyState
 fun MessageTemplatesScreen(viewModel: SettingsViewModel = viewModel()) {
     val templates by viewModel.templates.collectAsState()
     val actionError by viewModel.actionError.collectAsState()
+    val actionSuccess by viewModel.actionSuccess.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
 
     LaunchedEffect(Unit) { viewModel.loadTemplates() }
+    LaunchedEffect(actionSuccess) {
+        actionSuccess?.let {
+            snackbarHostState.showSnackbar(it)
+            viewModel.consumeActionSuccess()
+        }
+    }
 
-    Column(Modifier.fillMaxSize().padding(16.dp)) {
-        Text("Message Wording", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-        Text(
-            "Customize what the WhatsApp bot says to patients.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(bottom = 12.dp),
-        )
+    Scaffold(
+        snackbarHost = {
+            SnackbarHost(snackbarHostState) { data ->
+                Snackbar(data, containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)
+            }
+        },
+    ) { padding ->
+        Column(Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
+            Text("Message Wording", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text(
+                "Customize what the WhatsApp bot says to patients.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 12.dp),
+            )
 
-        actionError?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(bottom = 8.dp)) }
+            actionError?.let { Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(bottom = 8.dp)) }
 
-        if (templates.isEmpty()) {
-            EmptyState("Loading templates…")
-        } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                items(templates) { template ->
-                    TemplateRow(
-                        template = template,
-                        onSave = { viewModel.saveTemplate(template.key, it) },
-                        onReset = { viewModel.resetTemplate(template.key) },
-                    )
+            if (templates.isEmpty()) {
+                EmptyState("Loading templates…")
+            } else {
+                LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    items(templates) { template ->
+                        TemplateRow(
+                            template = template,
+                            onSave = { viewModel.saveTemplate(template.key, it) },
+                            onReset = { viewModel.resetTemplate(template.key) },
+                        )
+                    }
                 }
             }
         }

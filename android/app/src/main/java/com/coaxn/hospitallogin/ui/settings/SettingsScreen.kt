@@ -27,8 +27,13 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -62,11 +67,30 @@ fun SettingsScreen(
 ) {
     val profileState by viewModel.profile.collectAsState()
     val actionError by viewModel.actionError.collectAsState()
+    val actionSuccess by viewModel.actionSuccess.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
 
-    when (val s = profileState) {
-        is UiState.Loading -> FullScreenLoading()
-        is UiState.Error -> FullScreenError(s.message, onRetry = viewModel::loadProfile)
-        is UiState.Success -> SettingsContent(s.data, actionError, viewModel, onOpenWhatsapp, onOpenTemplates, onOpenCustomMenu)
+    LaunchedEffect(actionSuccess) {
+        actionSuccess?.let {
+            snackbarHostState.showSnackbar(it)
+            viewModel.consumeActionSuccess()
+        }
+    }
+
+    Scaffold(
+        snackbarHost = {
+            SnackbarHost(snackbarHostState) { data ->
+                Snackbar(data, containerColor = MaterialTheme.colorScheme.primary, contentColor = MaterialTheme.colorScheme.onPrimary)
+            }
+        },
+    ) { padding ->
+        Box(Modifier.padding(padding)) {
+            when (val s = profileState) {
+                is UiState.Loading -> FullScreenLoading()
+                is UiState.Error -> FullScreenError(s.message, onRetry = viewModel::loadProfile)
+                is UiState.Success -> SettingsContent(s.data, actionError, viewModel, onOpenWhatsapp, onOpenTemplates, onOpenCustomMenu)
+            }
+        }
     }
 }
 
