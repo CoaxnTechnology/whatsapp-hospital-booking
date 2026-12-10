@@ -41,6 +41,12 @@ class AppointmentsListViewModel(application: Application) : AndroidViewModel(app
     private val _actionError = MutableStateFlow<String?>(null)
     val actionError: StateFlow<String?> = _actionError.asStateFlow()
 
+    private val _rescheduleDates = MutableStateFlow<UiState<List<String>>>(UiState.Loading)
+    val rescheduleDates: StateFlow<UiState<List<String>>> = _rescheduleDates.asStateFlow()
+
+    private val _rescheduleSlots = MutableStateFlow<UiState<List<SlotDto>>>(UiState.Success(emptyList()))
+    val rescheduleSlots: StateFlow<UiState<List<SlotDto>>> = _rescheduleSlots.asStateFlow()
+
     private var searchJob: kotlinx.coroutines.Job? = null
 
     init {
@@ -106,14 +112,57 @@ class AppointmentsListViewModel(application: Application) : AndroidViewModel(app
         }
     }
 
-    fun reschedule(appointmentId: String, date: String, startTime: String) {
+    fun reschedule(appointmentId: String, date: String, startTime: String, onDone: () -> Unit) {
         viewModelScope.launch {
             runCatching { api.rescheduleAppointment(appointmentId, RescheduleRequest(date, startTime)) }
                 .onSuccess { response ->
-                    if (response.isSuccessful) load() else _actionError.value = retrofitErrorMessage(response.code(), response.errorBody()?.string())
+                    if (response.isSuccessful) {
+                        load()
+                        onDone()
+                    } else {
+                        _actionError.value = retrofitErrorMessage(response.code(), response.errorBody()?.string())
+                    }
                 }
                 .onFailure { _actionError.value = it.message ?: "Could not reschedule" }
         }
+    }
+
+    fun loadRescheduleDates(doctorId: String) {
+        _rescheduleDates.value = UiState.Loading
+        viewModelScope.launch {
+            try {
+                val response = api.getAvailableSlots(doctorId)
+                val body = response.body()
+                if (response.isSuccessful && body != null) {
+                    _rescheduleDates.value = UiState.Success(body.dates ?: emptyList())
+                } else {
+                    _rescheduleDates.value = UiState.Error(retrofitErrorMessage(response.code(), response.errorBody()?.string()))
+                }
+            } catch (e: Exception) {
+                _rescheduleDates.value = UiState.Error(e.message ?: "Could not load available dates")
+            }
+        }
+    }
+
+    fun loadRescheduleSlots(doctorId: String, date: String) {
+        _rescheduleSlots.value = UiState.Loading
+        viewModelScope.launch {
+            try {
+                val response = api.getAvailableSlots(doctorId, date)
+                val body = response.body()
+                if (response.isSuccessful && body != null) {
+                    _rescheduleSlots.value = UiState.Success(body.slots ?: emptyList())
+                } else {
+                    _rescheduleSlots.value = UiState.Error(retrofitErrorMessage(response.code(), response.errorBody()?.string()))
+                }
+            } catch (e: Exception) {
+                _rescheduleSlots.value = UiState.Error(e.message ?: "Could not load available slots")
+            }
+        }
+    }
+
+    fun resetRescheduleSlots() {
+        _rescheduleSlots.value = UiState.Success(emptyList())
     }
 }
 
@@ -122,6 +171,9 @@ class NewAppointmentViewModel(application: Application) : AndroidViewModel(appli
 
     private val _doctors = MutableStateFlow<List<DoctorDto>>(emptyList())
     val doctors: StateFlow<List<DoctorDto>> = _doctors.asStateFlow()
+
+    private val _dates = MutableStateFlow<UiState<List<String>>>(UiState.Success(emptyList()))
+    val dates: StateFlow<UiState<List<String>>> = _dates.asStateFlow()
 
     private val _slots = MutableStateFlow<UiState<List<SlotDto>>>(UiState.Success(emptyList()))
     val slots: StateFlow<UiState<List<SlotDto>>> = _slots.asStateFlow()
@@ -136,6 +188,24 @@ class NewAppointmentViewModel(application: Application) : AndroidViewModel(appli
         viewModelScope.launch {
             runCatching { api.listDoctors(pageSize = 100) }.onSuccess { response ->
                 response.body()?.let { _doctors.value = it.items }
+            }
+        }
+    }
+
+    fun loadDates(doctorId: String) {
+        _dates.value = UiState.Loading
+        _slots.value = UiState.Success(emptyList())
+        viewModelScope.launch {
+            try {
+                val response = api.getAvailableSlots(doctorId)
+                val body = response.body()
+                if (response.isSuccessful && body != null) {
+                    _dates.value = UiState.Success(body.dates ?: emptyList())
+                } else {
+                    _dates.value = UiState.Error(retrofitErrorMessage(response.code(), response.errorBody()?.string()))
+                }
+            } catch (e: Exception) {
+                _dates.value = UiState.Error(e.message ?: "Could not load available dates")
             }
         }
     }

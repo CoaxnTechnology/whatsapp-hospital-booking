@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.Button
-import androidx.compose.material3.Card
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExposedDropdownMenuBox
@@ -34,6 +33,7 @@ import com.coaxn.hospitallogin.ui.common.UiState
 @Composable
 fun NewAppointmentScreen(onBooked: () -> Unit, viewModel: NewAppointmentViewModel = viewModel()) {
     val doctors by viewModel.doctors.collectAsState()
+    val datesState by viewModel.dates.collectAsState()
     val slotsState by viewModel.slots.collectAsState()
     val error by viewModel.error.collectAsState()
     val created by viewModel.created.collectAsState()
@@ -41,8 +41,9 @@ fun NewAppointmentScreen(onBooked: () -> Unit, viewModel: NewAppointmentViewMode
     LaunchedEffect(created) { if (created) onBooked() }
 
     var doctorMenuExpanded by remember { mutableStateOf(false) }
+    var dateMenuExpanded by remember { mutableStateOf(false) }
     var selectedDoctor by remember { mutableStateOf<DoctorDto?>(null) }
-    var date by remember { mutableStateOf("") }
+    var selectedDate by remember { mutableStateOf<String?>(null) }
     var selectedSlot by remember { mutableStateOf<String?>(null) }
     var patientName by remember { mutableStateOf("") }
     var patientMobile by remember { mutableStateOf("") }
@@ -70,8 +71,9 @@ fun NewAppointmentScreen(onBooked: () -> Unit, viewModel: NewAppointmentViewMode
                             onClick = {
                                 selectedDoctor = doctor
                                 doctorMenuExpanded = false
+                                selectedDate = null
                                 selectedSlot = null
-                                if (date.isNotBlank()) viewModel.loadSlots(doctor.id, date)
+                                viewModel.loadDates(doctor.id)
                             },
                         )
                     }
@@ -80,17 +82,40 @@ fun NewAppointmentScreen(onBooked: () -> Unit, viewModel: NewAppointmentViewMode
         }
 
         item {
-            OutlinedTextField(
-                value = date,
-                onValueChange = {
-                    date = it
-                    selectedSlot = null
-                    selectedDoctor?.let { d -> if (it.length == 10) viewModel.loadSlots(d.id, it) }
-                },
-                label = { Text("Date (YYYY-MM-DD)") },
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true,
-            )
+            ExposedDropdownMenuBox(expanded = dateMenuExpanded, onExpandedChange = { if (selectedDoctor != null) dateMenuExpanded = it }) {
+                OutlinedTextField(
+                    value = selectedDate?.let { formatFriendlyDate(it) } ?: "Select a date",
+                    onValueChange = {},
+                    readOnly = true,
+                    enabled = selectedDoctor != null,
+                    label = { Text("Date") },
+                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = dateMenuExpanded) },
+                    modifier = Modifier.fillMaxWidth().menuAnchor(),
+                )
+                DropdownMenu(expanded = dateMenuExpanded, onDismissRequest = { dateMenuExpanded = false }) {
+                    when (val s = datesState) {
+                        is UiState.Loading -> DropdownMenuItem(text = { Text("Loading…") }, onClick = {}, enabled = false)
+                        is UiState.Error -> DropdownMenuItem(text = { Text(s.message) }, onClick = {}, enabled = false)
+                        is UiState.Success -> {
+                            if (s.data.isEmpty()) {
+                                DropdownMenuItem(text = { Text("No available dates") }, onClick = {}, enabled = false)
+                            } else {
+                                s.data.forEach { date ->
+                                    DropdownMenuItem(
+                                        text = { Text(formatFriendlyDate(date)) },
+                                        onClick = {
+                                            selectedDate = date
+                                            selectedSlot = null
+                                            dateMenuExpanded = false
+                                            selectedDoctor?.let { viewModel.loadSlots(it.id, date) }
+                                        },
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
 
         item {
@@ -98,7 +123,9 @@ fun NewAppointmentScreen(onBooked: () -> Unit, viewModel: NewAppointmentViewMode
                 is UiState.Loading -> Text("Loading available slots…")
                 is UiState.Error -> Text(s.message, color = MaterialTheme.colorScheme.error)
                 is UiState.Success -> {
-                    if (s.data.isEmpty()) {
+                    if (selectedDate == null) {
+                        Text("")
+                    } else if (s.data.isEmpty()) {
                         Text("No slots available for this date.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     } else {
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -127,14 +154,16 @@ fun NewAppointmentScreen(onBooked: () -> Unit, viewModel: NewAppointmentViewMode
         }
 
         item {
+            val doctor = selectedDoctor
+            val date = selectedDate
+            val slot = selectedSlot
             Button(
                 onClick = {
-                    val doctor = selectedDoctor
-                    val slot = selectedSlot
-                    if (doctor != null && slot != null && date.isNotBlank() && patientName.isNotBlank() && patientMobile.isNotBlank()) {
+                    if (doctor != null && date != null && slot != null && patientName.isNotBlank() && patientMobile.isNotBlank()) {
                         viewModel.book(doctor.id, date, slot, patientName, patientMobile, patientAge.toIntOrNull(), patientGender.ifBlank { null }, notes.ifBlank { null })
                     }
                 },
+                enabled = doctor != null && date != null && slot != null && patientName.isNotBlank() && patientMobile.isNotBlank(),
                 modifier = Modifier.fillMaxWidth(),
             ) { Text("Book appointment") }
         }
