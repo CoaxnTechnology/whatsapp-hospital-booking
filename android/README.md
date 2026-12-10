@@ -1,10 +1,25 @@
 # Hospital Login Android app
 
-This Android WebView app opens the canonical live hospital login at `https://hospital.coaxn.com/login`. The deployment on `hospital-api.coaxn.com` sets its Auth.js callback to `hospital.coaxn.com`; using the canonical host keeps the login and host-scoped session cookie on the same origin.
+A native Kotlin + Jetpack Compose app (no WebView) that talks to the token-based
+JSON API at `https://hospital.coaxn.com/api/mobile/**`. Logging in reuses the
+same email/password as the website; a long-lived JWT is stored via Jetpack
+DataStore and attached to every request by an OkHttp interceptor.
 
-The app records main-page network/HTTP failures and JavaScript console errors. Tap the red **App issue · diagnostics** button to inspect or copy diagnostics for support.
+## Structure
 
-The hospital/super-admin dashboard itself is already responsive (sidebar on desktop, its own mobile nav bar on phones), so this app is a thin WebView wrapper — it doesn't inject CSS or rebuild any native navigation on top of the page.
+- `data/SessionStore.kt` — DataStore-backed session persistence.
+- `network/` — Retrofit `ApiService`, Moshi DTOs, `ApiClient` singleton.
+- `ui/nav/` — `Destinations.kt` (routes + role-based nav items) and `AppNavHost.kt`
+  (Scaffold + bottom `NavigationBar` + `NavHost`).
+- `ui/login/`, `ui/dashboard/` — login and dashboard (stat cards + 14-day trend chart).
+- `ui/appointments/`, `ui/doctors/`, `ui/patients/` — list/detail/create flows for
+  each domain (receptionist + hospital admin).
+- `ui/users/`, `ui/settings/` — staff user management and hospital settings
+  (profile, logo, message templates, custom WhatsApp menu) — hospital admin only.
+- `ui/superadmin/` — platform overview, hospitals list/detail/create, WhatsApp
+  connection monitoring — super admin only.
+
+Each screen follows the same `AndroidViewModel` + `StateFlow<UiState<T>>` pattern.
 
 ## Build (debug)
 
