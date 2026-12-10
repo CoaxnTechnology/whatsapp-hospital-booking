@@ -20,6 +20,8 @@ object Routes {
     const val PATIENT_DETAIL = "patients/{patientId}"
     const val DOCTORS = "doctors"
     const val DOCTOR_DETAIL = "doctors/{doctorId}"
+    const val NEW_DOCTOR = "doctors/new"
+    const val NEW_APPOINTMENT = "appointments/new"
     const val USERS = "users"
     const val SETTINGS = "settings"
     const val SUPER_OVERVIEW = "super/overview"

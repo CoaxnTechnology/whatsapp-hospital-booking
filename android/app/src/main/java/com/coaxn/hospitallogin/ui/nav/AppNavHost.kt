@@ -16,13 +16,22 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavDestination.Companion.hierarchy
 import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.coaxn.hospitallogin.data.Session
+import com.coaxn.hospitallogin.ui.appointments.AppointmentsListScreen
+import com.coaxn.hospitallogin.ui.appointments.NewAppointmentScreen
 import com.coaxn.hospitallogin.ui.common.PlaceholderScreen
 import com.coaxn.hospitallogin.ui.dashboard.DashboardScreen
+import com.coaxn.hospitallogin.ui.doctors.DoctorDetailScreen
+import com.coaxn.hospitallogin.ui.doctors.DoctorsListScreen
+import com.coaxn.hospitallogin.ui.doctors.NewDoctorScreen
+import com.coaxn.hospitallogin.ui.patients.PatientDetailScreen
+import com.coaxn.hospitallogin.ui.patients.PatientsListScreen
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -31,6 +40,7 @@ fun AppNavHost(session: Session, onSignOut: () -> Unit) {
     val destinations = destinationsForRole(session.role)
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = backStackEntry?.destination
+    val isAdmin = session.role == "HOSPITAL_ADMIN"
 
     Scaffold(
         topBar = {
@@ -69,9 +79,43 @@ fun AppNavHost(session: Session, onSignOut: () -> Unit) {
             modifier = Modifier.padding(padding),
         ) {
             composable(Routes.DASHBOARD) { DashboardScreen() }
-            composable(Routes.APPOINTMENTS) { PlaceholderScreen("Appointments") }
-            composable(Routes.PATIENTS) { PlaceholderScreen("Patients") }
-            composable(Routes.DOCTORS) { PlaceholderScreen("Doctors") }
+
+            composable(Routes.APPOINTMENTS) {
+                AppointmentsListScreen(onAddAppointment = { navController.navigate(Routes.NEW_APPOINTMENT) })
+            }
+            composable(Routes.NEW_APPOINTMENT) {
+                NewAppointmentScreen(onBooked = { navController.popBackStack() })
+            }
+
+            composable(Routes.PATIENTS) {
+                PatientsListScreen(onOpenPatient = { id -> navController.navigate(Routes.patientDetail(id)) })
+            }
+            composable(
+                Routes.PATIENT_DETAIL,
+                arguments = listOf(navArgument("patientId") { type = NavType.StringType }),
+            ) { backStackEntry ->
+                val patientId = backStackEntry.arguments?.getString("patientId") ?: return@composable
+                PatientDetailScreen(patientId = patientId)
+            }
+
+            composable(Routes.DOCTORS) {
+                DoctorsListScreen(
+                    isAdmin = isAdmin,
+                    onOpenDoctor = { id -> navController.navigate(Routes.doctorDetail(id)) },
+                    onAddDoctor = { navController.navigate(Routes.NEW_DOCTOR) },
+                )
+            }
+            composable(Routes.NEW_DOCTOR) {
+                NewDoctorScreen(onCreated = { navController.popBackStack() })
+            }
+            composable(
+                Routes.DOCTOR_DETAIL,
+                arguments = listOf(navArgument("doctorId") { type = NavType.StringType }),
+            ) { backStackEntry ->
+                val doctorId = backStackEntry.arguments?.getString("doctorId") ?: return@composable
+                DoctorDetailScreen(doctorId = doctorId, isAdmin = isAdmin)
+            }
+
             composable(Routes.USERS) { PlaceholderScreen("Staff Users") }
             composable(Routes.SETTINGS) { PlaceholderScreen("Hospital Settings") }
             composable(Routes.SUPER_OVERVIEW) { PlaceholderScreen("Super Admin Overview") }
