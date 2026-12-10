@@ -119,7 +119,15 @@ fun AppNavHost(session: Session, onSignOut: () -> Unit) {
                             }
                         },
                         icon = { Icon(destination.icon, contentDescription = destination.label) },
-                        label = { Text(destination.label) },
+                        label = {
+                            Text(
+                                destination.label,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                style = MaterialTheme.typography.labelSmall,
+                            )
+                        },
+                        alwaysShowLabel = false,
                     )
                 }
             }

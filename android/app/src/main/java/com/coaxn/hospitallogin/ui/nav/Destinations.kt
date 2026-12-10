@@ -45,16 +45,16 @@ fun destinationsForRole(role: String): List<Destination> = when (role) {
         Destination(Routes.SUPER_WHATSAPP, "WhatsApp", Icons.Filled.Chat),
     )
     "HOSPITAL_ADMIN" -> listOf(
-        Destination(Routes.DASHBOARD, "Dashboard", Icons.Filled.Dashboard),
-        Destination(Routes.APPOINTMENTS, "Appointments", Icons.Filled.CalendarMonth),
+        Destination(Routes.DASHBOARD, "Home", Icons.Filled.Dashboard),
+        Destination(Routes.APPOINTMENTS, "Appts", Icons.Filled.CalendarMonth),
         Destination(Routes.PATIENTS, "Patients", Icons.Filled.People),
         Destination(Routes.DOCTORS, "Doctors", Icons.Filled.LocalHospital),
         Destination(Routes.USERS, "Staff", Icons.Filled.Groups),
         Destination(Routes.SETTINGS, "Settings", Icons.Filled.Settings),
     )
     else -> listOf(
-        Destination(Routes.DASHBOARD, "Dashboard", Icons.Filled.Dashboard),
-        Destination(Routes.APPOINTMENTS, "Appointments", Icons.Filled.CalendarMonth),
+        Destination(Routes.DASHBOARD, "Home", Icons.Filled.Dashboard),
+        Destination(Routes.APPOINTMENTS, "Appts", Icons.Filled.CalendarMonth),
         Destination(Routes.PATIENTS, "Patients", Icons.Filled.People),
         Destination(Routes.DOCTORS, "Doctors", Icons.Filled.ManageAccounts),
     )
