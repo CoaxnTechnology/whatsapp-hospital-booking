@@ -1,13 +1,29 @@
 package com.coaxn.hospitallogin.ui.settings
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Business
+import androidx.compose.material.icons.filled.Cancel
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Chat
+import androidx.compose.material.icons.filled.Fingerprint
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Phone
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -15,14 +31,23 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.coaxn.hospitallogin.network.HospitalDto
 import com.coaxn.hospitallogin.ui.common.FullScreenError
 import com.coaxn.hospitallogin.ui.common.FullScreenLoading
-import com.coaxn.hospitallogin.ui.common.StatusChip
 import com.coaxn.hospitallogin.ui.common.UiState
+
+private val ConnectedColor = Color(0xFF059669)
+private val ConnectedColorBg = Color(0xFFD1FAE5)
+private val DisconnectedColor = Color(0xFF64748B)
+private val DisconnectedColorBg = Color(0xFFE2E8F0)
 
 @Composable
 fun WhatsappConnectionScreen(viewModel: SettingsViewModel = viewModel()) {
@@ -39,6 +64,8 @@ fun WhatsappConnectionScreen(viewModel: SettingsViewModel = viewModel()) {
 private fun WhatsappConnectionContent(hospital: HospitalDto) {
     val account = hospital.whatsappAccount
     val connected = account?.status == "CONNECTED"
+    val accentColor = if (connected) ConnectedColor else DisconnectedColor
+    val accentColorBg = if (connected) ConnectedColorBg else DisconnectedColorBg
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(16.dp),
@@ -56,42 +83,115 @@ private fun WhatsappConnectionContent(hospital: HospitalDto) {
         }
 
         item {
-            SectionCard("Status") {
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("Connection", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    StatusChip(if (connected) "CONNECTED" else "NOT CONNECTED")
-                }
-                if (account?.phoneNumber != null) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text("Number", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(account.phoneNumber, fontWeight = FontWeight.SemiBold)
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            Brush.linearGradient(
+                                colors = listOf(accentColorBg.copy(alpha = 0.7f), Color.Transparent),
+                                start = Offset(0f, 0f),
+                                end = Offset(600f, 300f),
+                            ),
+                        )
+                        .padding(20.dp),
+                ) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        Box(
+                            modifier = Modifier.size(56.dp).clip(CircleShape).background(accentColor),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(Icons.Filled.Chat, contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
+                        }
+                        Column(Modifier.weight(1f)) {
+                            Text(
+                                if (connected) "Connected" else "Not Connected",
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = accentColor,
+                            )
+                            Text(
+                                account?.phoneNumber ?: "No WhatsApp number linked yet",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Icon(
+                            if (connected) Icons.Filled.CheckCircle else Icons.Filled.Cancel,
+                            contentDescription = null,
+                            tint = accentColor,
+                            modifier = Modifier.size(28.dp),
+                        )
                     }
                 }
-                if (account?.wabaId != null) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text("WABA ID", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(account.wabaId, fontWeight = FontWeight.SemiBold)
-                    }
-                }
-                if (account?.businessId != null) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text("Business ID", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(account.businessId, fontWeight = FontWeight.SemiBold)
-                    }
-                }
-                if (account?.lastConnectedAt != null) {
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                        Text("Last connected", color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(account.lastConnectedAt.take(10), fontWeight = FontWeight.SemiBold)
-                    }
-                }
-                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp))
-                Text(
-                    "To connect or change the Meta WhatsApp Cloud API credentials, use Hospital Settings on the web dashboard.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
             }
+        }
+
+        if (account != null && (account.wabaId != null || account.businessId != null || account.lastConnectedAt != null)) {
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(20.dp),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                ) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                        Text("Connection details", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        if (account.wabaId != null) {
+                            DetailRow(Icons.Filled.Fingerprint, Color(0xFF7C3AED), Color(0xFFEDE9FE), "WABA ID", account.wabaId)
+                        }
+                        if (account.businessId != null) {
+                            DetailRow(Icons.Filled.Business, Color(0xFF2563EB), Color(0xFFDBEAFE), "Business ID", account.businessId)
+                        }
+                        if (account.lastConnectedAt != null) {
+                            DetailRow(Icons.Filled.Schedule, Color(0xFFB45309), Color(0xFFFEF3C7), "Last connected", account.lastConnectedAt.take(10))
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFFEFF6FF)),
+            ) {
+                Row(
+                    modifier = Modifier.padding(14.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Icon(Icons.Filled.Info, contentDescription = null, tint = Color(0xFF2563EB), modifier = Modifier.size(20.dp))
+                    Text(
+                        "To connect or change the Meta WhatsApp Cloud API credentials, use Hospital Settings on the web dashboard.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color(0xFF1E3A8A),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun DetailRow(icon: ImageVector, iconTint: Color, iconBackground: Color, label: String, value: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Box(
+            modifier = Modifier.size(36.dp).clip(CircleShape).background(iconBackground),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(18.dp))
+        }
+        Column(Modifier.weight(1f)) {
+            Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(value, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
         }
     }
 }
