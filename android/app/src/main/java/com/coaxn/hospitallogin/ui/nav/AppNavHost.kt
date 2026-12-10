@@ -76,8 +76,8 @@ fun AppNavHost(session: Session, onSignOut: () -> Unit) {
                 title = { Text(session.hospitalName ?: "Coaxn Hospital") },
                 navigationIcon = {
                     Box(
-                        modifier = Modifier.padding(start = 12.dp).size(32.dp).clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primaryContainer),
+                        modifier = Modifier.padding(start = 12.dp).size(36.dp).clip(CircleShape)
+                            .background(MaterialTheme.colorScheme.primary),
                         contentAlignment = Alignment.Center,
                     ) {
                         val logo = absoluteUrl(logoUrl)
@@ -85,15 +85,15 @@ fun AppNavHost(session: Session, onSignOut: () -> Unit) {
                             AsyncImage(
                                 model = logo,
                                 contentDescription = "Hospital logo",
-                                modifier = Modifier.size(32.dp).clip(CircleShape),
+                                modifier = Modifier.size(36.dp).clip(CircleShape),
                                 contentScale = ContentScale.Crop,
                             )
                         } else {
                             Icon(
                                 Icons.Filled.LocalHospital,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.size(18.dp),
+                                contentDescription = "Hospital logo",
+                                tint = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.size(22.dp),
                             )
                         }
                     }

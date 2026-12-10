@@ -9,16 +9,23 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.DatePicker
+import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -34,9 +41,30 @@ import com.coaxn.hospitallogin.network.UnavailableDateDto
 import com.coaxn.hospitallogin.ui.common.FullScreenError
 import com.coaxn.hospitallogin.ui.common.FullScreenLoading
 import com.coaxn.hospitallogin.ui.common.UiState
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 
 private val WEEKDAY_LABELS = listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
 
+private fun isoDateUtc(millis: Long): String {
+    val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
+    sdf.timeZone = TimeZone.getTimeZone("UTC")
+    return sdf.format(Date(millis))
+}
+
+private fun startOfTodayUtcMillis(): Long {
+    val cal = Calendar.getInstance(TimeZone.getTimeZone("UTC"))
+    cal.set(Calendar.HOUR_OF_DAY, 0)
+    cal.set(Calendar.MINUTE, 0)
+    cal.set(Calendar.SECOND, 0)
+    cal.set(Calendar.MILLISECOND, 0)
+    return cal.timeInMillis
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DoctorDetailScreen(doctorId: String, isAdmin: Boolean, viewModel: DoctorDetailViewModel = viewModel()) {
     val state by viewModel.state.collectAsState()
@@ -51,6 +79,7 @@ fun DoctorDetailScreen(doctorId: String, isAdmin: Boolean, viewModel: DoctorDeta
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DoctorDetailContent(
     doctor: DoctorDto,
@@ -84,6 +113,7 @@ private fun DoctorDetailContent(
 
     var newUnavailableDate by remember { mutableStateOf("") }
     var newUnavailableReason by remember { mutableStateOf("") }
+    var showDatePicker by remember { mutableStateOf(false) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(16.dp),
@@ -152,14 +182,11 @@ private fun DoctorDetailContent(
 
         if (isAdmin) {
             item {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(
-                        newUnavailableDate,
-                        { newUnavailableDate = it },
-                        label = { Text("YYYY-MM-DD") },
-                        modifier = Modifier.fillMaxWidth(0.5f),
-                        singleLine = true,
-                    )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    OutlinedButton(onClick = { showDatePicker = true }, modifier = Modifier.fillMaxWidth(0.5f)) {
+                        Icon(Icons.Filled.CalendarMonth, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
+                        Text(newUnavailableDate.ifBlank { "Pick date" })
+                    }
                     OutlinedTextField(
                         newUnavailableReason,
                         { newUnavailableReason = it },
@@ -178,8 +205,33 @@ private fun DoctorDetailContent(
                             newUnavailableReason = ""
                         }
                     },
+                    enabled = newUnavailableDate.isNotBlank(),
                 ) { Text("Add unavailable date") }
             }
+        }
+    }
+
+    if (showDatePicker) {
+        val datePickerState = rememberDatePickerState(
+            initialSelectedDateMillis = startOfTodayUtcMillis(),
+            selectableDates = object : SelectableDates {
+                override fun isSelectableDate(utcTimeMillis: Long): Boolean =
+                    utcTimeMillis >= startOfTodayUtcMillis()
+            },
+        )
+        DatePickerDialog(
+            onDismissRequest = { showDatePicker = false },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        datePickerState.selectedDateMillis?.let { newUnavailableDate = isoDateUtc(it) }
+                        showDatePicker = false
+                    },
+                ) { Text("OK") }
+            },
+            dismissButton = { TextButton(onClick = { showDatePicker = false }) { Text("Cancel") } },
+        ) {
+            DatePicker(state = datePickerState)
         }
     }
 }
