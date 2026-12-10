@@ -10,8 +10,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /** Fetches just enough to show the hospital's logo in the top bar for staff
- * roles — the dashboard endpoint is the only mobile route both admins and
- * receptionists can call that returns it. */
+ * roles. Admins can read it straight from the settings/profile route (the
+ * same one the Settings screen uses); receptionists can't call that admin-only
+ * route, so for them this falls back to the dashboard route's logoUrl field. */
 class HospitalBrandingViewModel(application: Application) : AndroidViewModel(application) {
     private val api = ApiClient.get(application)
 
@@ -20,6 +21,12 @@ class HospitalBrandingViewModel(application: Application) : AndroidViewModel(app
 
     fun load() {
         viewModelScope.launch {
+            val profile = runCatching { api.getHospitalProfile() }.getOrNull()
+            val profileLogo = profile?.takeIf { it.isSuccessful }?.body()?.logoUrl
+            if (profileLogo != null) {
+                _logoUrl.value = profileLogo
+                return@launch
+            }
             runCatching { api.getDashboard() }.onSuccess { response ->
                 if (response.isSuccessful) {
                     response.body()?.let { _logoUrl.value = it.logoUrl }
