@@ -1,0 +1,60 @@
+package com.coaxn.hospitallogin.ui.nav
+
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Dashboard
+import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.LocalHospital
+import androidx.compose.material.icons.filled.ManageAccounts
+import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Chat
+import androidx.compose.ui.graphics.vector.ImageVector
+
+data class Destination(val route: String, val label: String, val icon: ImageVector)
+
+object Routes {
+    const val DASHBOARD = "dashboard"
+    const val APPOINTMENTS = "appointments"
+    const val PATIENTS = "patients"
+    const val PATIENT_DETAIL = "patients/{patientId}"
+    const val DOCTORS = "doctors"
+    const val DOCTOR_DETAIL = "doctors/{doctorId}"
+    const val USERS = "users"
+    const val SETTINGS = "settings"
+    const val SUPER_OVERVIEW = "super/overview"
+    const val SUPER_HOSPITALS = "super/hospitals"
+    const val SUPER_HOSPITAL_DETAIL = "super/hospitals/{hospitalId}"
+    const val SUPER_WHATSAPP = "super/whatsapp"
+
+    fun patientDetail(id: String) = "patients/$id"
+    fun doctorDetail(id: String) = "doctors/$id"
+    fun superHospitalDetail(id: String) = "super/hospitals/$id"
+}
+
+fun destinationsForRole(role: String): List<Destination> = when (role) {
+    "SUPER_ADMIN" -> listOf(
+        Destination(Routes.SUPER_OVERVIEW, "Overview", Icons.Filled.Dashboard),
+        Destination(Routes.SUPER_HOSPITALS, "Hospitals", Icons.Filled.LocalHospital),
+        Destination(Routes.SUPER_WHATSAPP, "WhatsApp", Icons.Filled.Chat),
+    )
+    "HOSPITAL_ADMIN" -> listOf(
+        Destination(Routes.DASHBOARD, "Dashboard", Icons.Filled.Dashboard),
+        Destination(Routes.APPOINTMENTS, "Appointments", Icons.Filled.CalendarMonth),
+        Destination(Routes.PATIENTS, "Patients", Icons.Filled.People),
+        Destination(Routes.DOCTORS, "Doctors", Icons.Filled.LocalHospital),
+        Destination(Routes.USERS, "Staff", Icons.Filled.Groups),
+        Destination(Routes.SETTINGS, "Settings", Icons.Filled.Settings),
+    )
+    else -> listOf(
+        Destination(Routes.DASHBOARD, "Dashboard", Icons.Filled.Dashboard),
+        Destination(Routes.APPOINTMENTS, "Appointments", Icons.Filled.CalendarMonth),
+        Destination(Routes.PATIENTS, "Patients", Icons.Filled.People),
+        Destination(Routes.DOCTORS, "Doctors", Icons.Filled.ManageAccounts),
+    )
+}
+
+fun startRouteForRole(role: String): String = when (role) {
+    "SUPER_ADMIN" -> Routes.SUPER_OVERVIEW
+    else -> Routes.DASHBOARD
+}
