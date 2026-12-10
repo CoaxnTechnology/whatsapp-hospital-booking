@@ -1,0 +1,74 @@
+package com.coaxn.hospitallogin.ui.superadmin
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+
+@Composable
+fun NewHospitalScreen(onCreated: () -> Unit, viewModel: NewHospitalViewModel = viewModel()) {
+    val error by viewModel.error.collectAsState()
+    val created by viewModel.created.collectAsState()
+
+    LaunchedEffect(created) { if (created) onCreated() }
+
+    var name by remember { mutableStateOf("") }
+    var address by remember { mutableStateOf("") }
+    var contactPerson by remember { mutableStateOf("") }
+    var email by remember { mutableStateOf("") }
+    var phone by remember { mutableStateOf("") }
+    var timezone by remember { mutableStateOf("Asia/Kolkata") }
+    var adminName by remember { mutableStateOf("") }
+    var adminEmail by remember { mutableStateOf("") }
+    var adminPassword by remember { mutableStateOf("") }
+    var trialDays by remember { mutableStateOf("14") }
+
+    LazyColumn(
+        modifier = Modifier.fillMaxWidth().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item { Text("Add Hospital", style = MaterialTheme.typography.titleLarge) }
+        item { OutlinedTextField(name, { name = it }, label = { Text("Hospital name") }, modifier = Modifier.fillMaxWidth(), singleLine = true) }
+        item { OutlinedTextField(address, { address = it }, label = { Text("Address") }, modifier = Modifier.fillMaxWidth(), singleLine = true) }
+        item { OutlinedTextField(contactPerson, { contactPerson = it }, label = { Text("Contact person") }, modifier = Modifier.fillMaxWidth(), singleLine = true) }
+        item { OutlinedTextField(email, { email = it }, label = { Text("Email") }, modifier = Modifier.fillMaxWidth(), singleLine = true) }
+        item { OutlinedTextField(phone, { phone = it }, label = { Text("Phone") }, modifier = Modifier.fillMaxWidth(), singleLine = true) }
+        item { OutlinedTextField(timezone, { timezone = it }, label = { Text("Timezone") }, modifier = Modifier.fillMaxWidth(), singleLine = true) }
+        item { Text("Admin Account", style = MaterialTheme.typography.titleMedium) }
+        item { OutlinedTextField(adminName, { adminName = it }, label = { Text("Admin name") }, modifier = Modifier.fillMaxWidth(), singleLine = true) }
+        item { OutlinedTextField(adminEmail, { adminEmail = it }, label = { Text("Admin email") }, modifier = Modifier.fillMaxWidth(), singleLine = true) }
+        item { OutlinedTextField(adminPassword, { adminPassword = it }, label = { Text("Admin password") }, modifier = Modifier.fillMaxWidth(), singleLine = true) }
+        item { OutlinedTextField(trialDays, { trialDays = it.filter(Char::isDigit) }, label = { Text("Trial days") }, modifier = Modifier.fillMaxWidth(), singleLine = true) }
+
+        if (error != null) {
+            item { Text(error ?: "", color = MaterialTheme.colorScheme.error) }
+        }
+
+        item {
+            Button(
+                onClick = {
+                    viewModel.create(
+                        name, address.ifBlank { null }, contactPerson.ifBlank { null }, email.ifBlank { null },
+                        phone.ifBlank { null }, timezone, adminName, adminEmail, adminPassword,
+                        trialDays.toIntOrNull() ?: 14,
+                    )
+                },
+                modifier = Modifier.fillMaxWidth(),
+            ) { Text("Create Hospital") }
+        }
+    }
+}

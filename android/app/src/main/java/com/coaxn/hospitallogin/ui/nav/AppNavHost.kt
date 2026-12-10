@@ -25,13 +25,21 @@ import androidx.navigation.navArgument
 import com.coaxn.hospitallogin.data.Session
 import com.coaxn.hospitallogin.ui.appointments.AppointmentsListScreen
 import com.coaxn.hospitallogin.ui.appointments.NewAppointmentScreen
-import com.coaxn.hospitallogin.ui.common.PlaceholderScreen
 import com.coaxn.hospitallogin.ui.dashboard.DashboardScreen
 import com.coaxn.hospitallogin.ui.doctors.DoctorDetailScreen
 import com.coaxn.hospitallogin.ui.doctors.DoctorsListScreen
 import com.coaxn.hospitallogin.ui.doctors.NewDoctorScreen
 import com.coaxn.hospitallogin.ui.patients.PatientDetailScreen
 import com.coaxn.hospitallogin.ui.patients.PatientsListScreen
+import com.coaxn.hospitallogin.ui.settings.SettingsScreen
+import com.coaxn.hospitallogin.ui.superadmin.HospitalDetailScreen
+import com.coaxn.hospitallogin.ui.superadmin.HospitalsListScreen
+import com.coaxn.hospitallogin.ui.superadmin.NewHospitalScreen
+import com.coaxn.hospitallogin.ui.superadmin.OverviewScreen
+import com.coaxn.hospitallogin.ui.superadmin.WhatsappMonitoringScreen
+import com.coaxn.hospitallogin.ui.users.NewUserScreen
+import com.coaxn.hospitallogin.ui.users.UserDetailScreen
+import com.coaxn.hospitallogin.ui.users.UsersListScreen
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -116,11 +124,43 @@ fun AppNavHost(session: Session, onSignOut: () -> Unit) {
                 DoctorDetailScreen(doctorId = doctorId, isAdmin = isAdmin)
             }
 
-            composable(Routes.USERS) { PlaceholderScreen("Staff Users") }
-            composable(Routes.SETTINGS) { PlaceholderScreen("Hospital Settings") }
-            composable(Routes.SUPER_OVERVIEW) { PlaceholderScreen("Super Admin Overview") }
-            composable(Routes.SUPER_HOSPITALS) { PlaceholderScreen("Hospitals") }
-            composable(Routes.SUPER_WHATSAPP) { PlaceholderScreen("WhatsApp Monitoring") }
+            composable(Routes.USERS) {
+                UsersListScreen(
+                    onOpenUser = { id -> navController.navigate(Routes.userDetail(id)) },
+                    onAddUser = { navController.navigate(Routes.NEW_USER) },
+                )
+            }
+            composable(Routes.NEW_USER) {
+                NewUserScreen(onCreated = { navController.popBackStack() })
+            }
+            composable(
+                Routes.USER_DETAIL,
+                arguments = listOf(navArgument("userId") { type = NavType.StringType }),
+            ) { backStackEntry ->
+                val userId = backStackEntry.arguments?.getString("userId") ?: return@composable
+                UserDetailScreen(userId = userId)
+            }
+
+            composable(Routes.SETTINGS) { SettingsScreen() }
+
+            composable(Routes.SUPER_OVERVIEW) { OverviewScreen() }
+            composable(Routes.SUPER_HOSPITALS) {
+                HospitalsListScreen(
+                    onOpenHospital = { id -> navController.navigate(Routes.superHospitalDetail(id)) },
+                    onAddHospital = { navController.navigate(Routes.NEW_HOSPITAL) },
+                )
+            }
+            composable(Routes.NEW_HOSPITAL) {
+                NewHospitalScreen(onCreated = { navController.popBackStack() })
+            }
+            composable(
+                Routes.SUPER_HOSPITAL_DETAIL,
+                arguments = listOf(navArgument("hospitalId") { type = NavType.StringType }),
+            ) { backStackEntry ->
+                val hospitalId = backStackEntry.arguments?.getString("hospitalId") ?: return@composable
+                HospitalDetailScreen(hospitalId = hospitalId)
+            }
+            composable(Routes.SUPER_WHATSAPP) { WhatsappMonitoringScreen() }
         }
     }
 }

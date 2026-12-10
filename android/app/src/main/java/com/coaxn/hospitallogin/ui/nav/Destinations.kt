@@ -23,14 +23,18 @@ object Routes {
     const val NEW_DOCTOR = "doctors/new"
     const val NEW_APPOINTMENT = "appointments/new"
     const val USERS = "users"
+    const val USER_DETAIL = "users/{userId}"
+    const val NEW_USER = "users/new"
     const val SETTINGS = "settings"
     const val SUPER_OVERVIEW = "super/overview"
     const val SUPER_HOSPITALS = "super/hospitals"
     const val SUPER_HOSPITAL_DETAIL = "super/hospitals/{hospitalId}"
+    const val NEW_HOSPITAL = "super/hospitals/new"
     const val SUPER_WHATSAPP = "super/whatsapp"
 
     fun patientDetail(id: String) = "patients/$id"
     fun doctorDetail(id: String) = "doctors/$id"
+    fun userDetail(id: String) = "users/$id"
     fun superHospitalDetail(id: String) = "super/hospitals/$id"
 }
 
