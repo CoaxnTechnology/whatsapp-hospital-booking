@@ -114,6 +114,12 @@ interface ApiService {
     @DELETE("api/mobile/settings/logo")
     suspend fun removeLogo(): Response<Unit>
 
+    @POST("api/mobile/settings/whatsapp")
+    suspend fun connectWhatsapp(@Body body: ConnectWhatsappRequest): Response<WhatsappAccountDto>
+
+    @DELETE("api/mobile/settings/whatsapp")
+    suspend fun disconnectWhatsapp(): Response<WhatsappAccountDto>
+
     @GET("api/mobile/settings/message-templates")
     suspend fun getMessageTemplates(): Response<List<MessageTemplateDto>>
 

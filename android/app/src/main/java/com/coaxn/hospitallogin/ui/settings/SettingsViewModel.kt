@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.coaxn.hospitallogin.network.ApiClient
+import com.coaxn.hospitallogin.network.ConnectWhatsappRequest
 import com.coaxn.hospitallogin.network.CustomMenuItemDto
 import com.coaxn.hospitallogin.network.CustomMenuItemRequest
 import com.coaxn.hospitallogin.network.HospitalDto
@@ -39,6 +40,9 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
 
     private val _actionSuccess = MutableStateFlow<String?>(null)
     val actionSuccess: StateFlow<String?> = _actionSuccess.asStateFlow()
+
+    private val _whatsappActionPending = MutableStateFlow(false)
+    val whatsappActionPending: StateFlow<Boolean> = _whatsappActionPending.asStateFlow()
 
     fun consumeActionSuccess() {
         _actionSuccess.value = null
@@ -113,6 +117,40 @@ class SettingsViewModel(application: Application) : AndroidViewModel(application
                     loadProfile()
                     _actionSuccess.value = "Logo removed"
                 }
+        }
+    }
+
+    fun connectWhatsapp(wabaId: String, phoneNumberId: String, businessId: String, phoneNumber: String, accessToken: String) {
+        viewModelScope.launch {
+            _whatsappActionPending.value = true
+            runCatching { api.connectWhatsapp(ConnectWhatsappRequest(wabaId, phoneNumberId, businessId, phoneNumber, accessToken)) }
+                .onSuccess { response ->
+                    if (response.isSuccessful) {
+                        loadProfile()
+                        _actionSuccess.value = "WhatsApp connected"
+                    } else {
+                        _actionError.value = retrofitErrorMessage(response.code(), response.errorBody()?.string())
+                    }
+                }
+                .onFailure { _actionError.value = it.message ?: "Could not connect WhatsApp" }
+            _whatsappActionPending.value = false
+        }
+    }
+
+    fun disconnectWhatsapp() {
+        viewModelScope.launch {
+            _whatsappActionPending.value = true
+            runCatching { api.disconnectWhatsapp() }
+                .onSuccess { response ->
+                    if (response.isSuccessful) {
+                        loadProfile()
+                        _actionSuccess.value = "WhatsApp disconnected"
+                    } else {
+                        _actionError.value = retrofitErrorMessage(response.code(), response.errorBody()?.string())
+                    }
+                }
+                .onFailure { _actionError.value = it.message ?: "Could not disconnect WhatsApp" }
+            _whatsappActionPending.value = false
         }
     }
 

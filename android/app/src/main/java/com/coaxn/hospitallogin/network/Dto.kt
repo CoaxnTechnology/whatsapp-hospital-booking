@@ -214,6 +214,15 @@ data class WhatsappAccountDto(
 )
 
 @JsonClass(generateAdapter = true)
+data class ConnectWhatsappRequest(
+    val wabaId: String,
+    val phoneNumberId: String,
+    val businessId: String,
+    val phoneNumber: String,
+    val accessToken: String,
+)
+
+@JsonClass(generateAdapter = true)
 data class HospitalDto(
     val id: String,
     val name: String,
