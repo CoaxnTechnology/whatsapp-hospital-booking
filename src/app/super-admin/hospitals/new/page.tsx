@@ -75,6 +75,10 @@ export default function NewHospitalPage() {
               <FormField
                 label="Phone"
                 icon={<Phone className="size-4" />}
+                type="tel"
+                inputMode="numeric"
+                maxLength={10}
+                placeholder="9876543210"
                 error={errors.phone?.message}
                 {...register("phone")}
               />

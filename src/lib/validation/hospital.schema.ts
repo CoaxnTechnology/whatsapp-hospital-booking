@@ -1,12 +1,12 @@
 import { z } from "zod";
-import { nameSchema, phoneSchema } from "@/lib/validation/common.schema";
+import { nameSchema, indianMobileSchema } from "@/lib/validation/common.schema";
 
 export const hospitalSchema = z.object({
   name: nameSchema,
   address: z.string().optional(),
   contactPerson: nameSchema.optional().or(z.literal("")),
   email: z.string().email().optional().or(z.literal("")),
-  phone: phoneSchema.optional().or(z.literal("")),
+  phone: indianMobileSchema.optional().or(z.literal("")),
   logoUrl: z.string().url().optional().or(z.literal("")),
   timezone: z.string().min(1),
 });
