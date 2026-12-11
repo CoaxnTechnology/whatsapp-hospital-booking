@@ -133,16 +133,20 @@ export default function NewHospitalPage() {
         </CardHeader>
         <CardContent className="space-y-3 text-sm text-muted-foreground">
           <p>This form creates two things at once:</p>
-          <ul className="space-y-2">
+          <ul className="space-y-3">
             <li className="flex items-start gap-2">
               <Building2 className="mt-0.5 size-4 shrink-0 text-primary" />
-              The hospital itself, starting on the <span className="font-medium text-foreground">Trial</span>{" "}
-              subscription and <span className="font-medium text-foreground">Active</span> status.
+              <span>
+                The hospital itself, starting on the <span className="font-medium text-foreground">Trial</span>{" "}
+                subscription and <span className="font-medium text-foreground">Active</span> status.
+              </span>
             </li>
             <li className="flex items-start gap-2">
               <User className="mt-0.5 size-4 shrink-0 text-primary" />
-              Its first <span className="font-medium text-foreground">Hospital Admin</span> login, who can
-              then add doctors and staff users themselves.
+              <span>
+                Its first <span className="font-medium text-foreground">Hospital Admin</span> login, who can then
+                add doctors and staff users themselves.
+              </span>
             </li>
           </ul>
         </CardContent>
