@@ -110,6 +110,9 @@ export async function createHospitalWithAdmin(input: HospitalWithAdminInput) {
   );
 }
 
+// Logo is managed separately via saveHospitalLogo/removeHospitalLogo, so this
+// never touches logoUrl — no profile form (web or mobile) submits that field,
+// and doing so here would silently wipe an already-uploaded logo on every save.
 export async function updateHospital(id: string, input: HospitalInput) {
   return prisma.hospital.update({
     where: { id },
@@ -119,7 +122,6 @@ export async function updateHospital(id: string, input: HospitalInput) {
       contactPerson: input.contactPerson || null,
       email: input.email || null,
       phone: input.phone || null,
-      logoUrl: input.logoUrl || null,
       timezone: input.timezone,
     },
   });
