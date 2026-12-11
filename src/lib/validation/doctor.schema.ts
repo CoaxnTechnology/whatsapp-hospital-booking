@@ -25,7 +25,19 @@ export const scheduleEntrySchema = z
   .refine((v) => v.startTime < v.endTime, {
     message: "Start time must be before end time",
     path: ["endTime"],
-  });
+  })
+  .refine((v) => Boolean(v.breakStart) === Boolean(v.breakEnd), {
+    message: "Enter both break start and end, or leave both blank",
+    path: ["breakEnd"],
+  })
+  .refine((v) => !v.breakStart || !v.breakEnd || v.breakStart < v.breakEnd, {
+    message: "Break start must be before break end",
+    path: ["breakEnd"],
+  })
+  .refine(
+    (v) => !v.breakStart || !v.breakEnd || (v.breakStart >= v.startTime && v.breakEnd <= v.endTime),
+    { message: "Break must be within working hours", path: ["breakStart"] },
+  );
 
 export type ScheduleEntryInput = z.infer<typeof scheduleEntrySchema>;
 

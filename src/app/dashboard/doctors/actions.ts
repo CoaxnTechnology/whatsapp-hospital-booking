@@ -51,7 +51,11 @@ export async function setDoctorStatusAction(doctorId: string, status: "ACTIVE" |
 export async function saveScheduleAction(doctorId: string, entriesJson: string) {
   const admin = await requireHospitalAdmin();
   const raw = JSON.parse(entriesJson);
-  const entries = raw.map((e: unknown) => scheduleEntrySchema.parse(e));
+  const entries = (Array.isArray(raw) ? raw : []).map((e: unknown) => {
+    const parsed = scheduleEntrySchema.safeParse(e);
+    if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? "Invalid schedule entry");
+    return parsed.data;
+  });
   await replaceDoctorSchedule(admin.hospitalId, doctorId, entries);
   revalidatePath(`/dashboard/doctors/${doctorId}`);
 }
