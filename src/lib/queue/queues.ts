@@ -25,6 +25,19 @@ export const messageRetryQueue = new Queue<MessageRetryJobData>("whatsapp-messag
   },
 });
 
+export const subscriptionExpiryQueue = new Queue("subscription-expiry-check", {
+  connection: redisConnection,
+});
+
+/** Idempotent: re-running this on worker restart just re-upserts the same hourly schedule, no duplicate jobs. */
+export async function scheduleSubscriptionExpiryCheck() {
+  await subscriptionExpiryQueue.upsertJobScheduler(
+    "hourly-subscription-expiry-check",
+    { every: 60 * 60 * 1000 },
+    { name: "check", opts: { removeOnComplete: true, removeOnFail: true } },
+  );
+}
+
 /** Enqueues the 24h/2h-before reminders for a freshly booked appointment, skipping any that are already in the past. */
 export async function scheduleAppointmentReminders(params: {
   hospitalId: string;

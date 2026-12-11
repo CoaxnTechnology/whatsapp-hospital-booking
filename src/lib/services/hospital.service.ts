@@ -127,7 +127,8 @@ export async function updateHospital(id: string, input: HospitalInput) {
   });
 }
 
-type SuperAdminActor = { id: string; name?: string | null; email?: string | null };
+// id is nullable so the automated subscription-expiry worker (no human actor) can record events too.
+type SuperAdminActor = { id: string | null; name?: string | null; email?: string | null };
 
 function actorSnapshot(actor: SuperAdminActor) {
   return {

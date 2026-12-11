@@ -3,5 +3,11 @@
 // is a second entrypoint into the same codebase, not a separate backend.
 import "@/lib/queue/reminder.worker";
 import "@/lib/queue/message-retry.worker";
+import "@/lib/queue/subscription-expiry.worker";
+import { scheduleSubscriptionExpiryCheck } from "@/lib/queue/queues";
 
-console.log("Worker process started: processing appointment-reminders and whatsapp-message-retry queues.");
+scheduleSubscriptionExpiryCheck();
+
+console.log(
+  "Worker process started: processing appointment-reminders, whatsapp-message-retry, and subscription-expiry-check queues.",
+);
