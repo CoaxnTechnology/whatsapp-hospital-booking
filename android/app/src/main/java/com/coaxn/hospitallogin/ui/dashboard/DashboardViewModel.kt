@@ -22,19 +22,19 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
         load()
     }
 
-    fun load() {
-        _state.value = UiState.Loading
+    fun load(silent: Boolean = false) {
+        if (!silent) _state.value = UiState.Loading
         viewModelScope.launch {
             try {
                 val response = api.getDashboard()
                 val body = response.body()
                 if (response.isSuccessful && body != null) {
                     _state.value = UiState.Success(body)
-                } else {
+                } else if (!silent) {
                     _state.value = UiState.Error(retrofitErrorMessage(response.code(), response.errorBody()?.string()))
                 }
             } catch (e: Exception) {
-                _state.value = UiState.Error(e.message ?: "Could not reach the server")
+                if (!silent) _state.value = UiState.Error(e.message ?: "Could not reach the server")
             }
         }
     }

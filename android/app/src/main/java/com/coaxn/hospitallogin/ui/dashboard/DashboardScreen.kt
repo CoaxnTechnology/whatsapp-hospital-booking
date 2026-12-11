@@ -57,6 +57,7 @@ import com.coaxn.hospitallogin.network.TrendPointDto
 import com.coaxn.hospitallogin.ui.common.EmptyState
 import com.coaxn.hospitallogin.ui.common.FullScreenError
 import com.coaxn.hospitallogin.ui.common.FullScreenLoading
+import com.coaxn.hospitallogin.ui.common.PollWhileVisible
 import com.coaxn.hospitallogin.ui.common.RefreshOnResume
 import com.coaxn.hospitallogin.ui.common.StatusChip
 import com.coaxn.hospitallogin.ui.common.UiState
@@ -97,6 +98,7 @@ private fun niceMax(maxValue: Int, steps: Int): Int {
 fun DashboardScreen(viewModel: DashboardViewModel = viewModel()) {
     val state by viewModel.state.collectAsState()
     RefreshOnResume(viewModel::load)
+    PollWhileVisible { viewModel.load(silent = true) }
 
     when (val s = state) {
         is UiState.Loading -> FullScreenLoading()

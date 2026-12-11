@@ -42,6 +42,7 @@ import com.coaxn.hospitallogin.network.PatientDto
 import com.coaxn.hospitallogin.ui.common.EmptyState
 import com.coaxn.hospitallogin.ui.common.FullScreenError
 import com.coaxn.hospitallogin.ui.common.FullScreenLoading
+import com.coaxn.hospitallogin.ui.common.PollWhileVisible
 import com.coaxn.hospitallogin.ui.common.RefreshOnResume
 import com.coaxn.hospitallogin.ui.common.UiState
 
@@ -59,6 +60,7 @@ fun PatientsListScreen(onOpenPatient: (String) -> Unit, viewModel: PatientsListV
     val state by viewModel.state.collectAsState()
     var query by remember { mutableStateOf("") }
     RefreshOnResume { viewModel.load(query.ifBlank { null }) }
+    PollWhileVisible { viewModel.load(query.ifBlank { null }, silent = true) }
 
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         OutlinedTextField(

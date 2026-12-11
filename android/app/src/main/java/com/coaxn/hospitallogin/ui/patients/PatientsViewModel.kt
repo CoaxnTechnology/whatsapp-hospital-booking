@@ -33,19 +33,19 @@ class PatientsListViewModel(application: Application) : AndroidViewModel(applica
         }
     }
 
-    fun load(search: String?) {
-        _state.value = UiState.Loading
+    fun load(search: String?, silent: Boolean = false) {
+        if (!silent) _state.value = UiState.Loading
         viewModelScope.launch {
             try {
                 val response = api.listPatients(pageSize = 50, search = search)
                 val body = response.body()
                 if (response.isSuccessful && body != null) {
                     _state.value = UiState.Success(body.items)
-                } else {
+                } else if (!silent) {
                     _state.value = UiState.Error(retrofitErrorMessage(response.code(), response.errorBody()?.string()))
                 }
             } catch (e: Exception) {
-                _state.value = UiState.Error(e.message ?: "Could not reach the server")
+                if (!silent) _state.value = UiState.Error(e.message ?: "Could not reach the server")
             }
         }
     }

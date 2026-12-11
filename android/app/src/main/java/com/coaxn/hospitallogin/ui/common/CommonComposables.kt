@@ -19,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
@@ -29,6 +30,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.delay
 
 /**
  * Re-runs [onResume] every time this screen comes back to the foreground —
@@ -56,6 +59,29 @@ fun RefreshOnResume(onResume: () -> Unit) {
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+}
+
+/**
+ * Silently reloads every [intervalMillis] while this screen is actually on
+ * screen (RESUMED) — pauses the moment it's backgrounded or another screen
+ * is pushed on top, and resumes polling the moment it's visible again.
+ * There's no push/websocket channel from the backend, so this is how a
+ * screen notices a WhatsApp-booked appointment (or anything else changed
+ * by another device/channel) without the user having to leave and come
+ * back or pull-to-refresh.
+ */
+@Composable
+fun PollWhileVisible(intervalMillis: Long = 15_000L, onTick: () -> Unit) {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val latestOnTick by rememberUpdatedState(onTick)
+    LaunchedEffect(lifecycleOwner) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            while (true) {
+                delay(intervalMillis)
+                latestOnTick()
+            }
+        }
     }
 }
 
