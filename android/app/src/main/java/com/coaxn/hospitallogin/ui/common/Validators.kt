@@ -40,7 +40,13 @@ object Validators {
         return if (n <= 0) "$label must be greater than zero" else null
     }
 
-    fun ageRange(value: String, min: Int = 0, max: Int = 120): String? {
+    fun intRange(value: String, min: Int, max: Int, label: String, required: Boolean = true): String? {
+        if (value.isBlank()) return if (required) "$label is required" else null
+        val n = value.toIntOrNull() ?: return "$label must be a number"
+        return if (n < min || n > max) "$label must be between $min and $max" else null
+    }
+
+    fun ageRange(value: String, min: Int = 0, max: Int = 130): String? {
         if (value.isBlank()) return null
         val n = value.toIntOrNull() ?: return "Age must be a number"
         return if (n < min || n > max) "Age must be between $min and $max" else null

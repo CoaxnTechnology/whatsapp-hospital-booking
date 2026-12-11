@@ -202,7 +202,7 @@ private fun DoctorDetailContent(
                             onClick = {
                                 nameError = Validators.required(name, "Name")
                                 specializationError = Validators.required(specialization, "Specialization")
-                                durationError = Validators.positiveInt(duration, "Consultation duration")
+                                durationError = Validators.intRange(duration, 5, 180, "Consultation duration")
                                 feeError = Validators.positiveDecimal(fee, "Fee")
                                 if (nameError == null && specializationError == null && durationError == null && feeError == null) {
                                     viewModel.updateInfo(doctorId, name, specialization, qualification.ifBlank { null }, duration.toIntOrNull() ?: doctor.consultationDuration, fee.toDoubleOrNull())
