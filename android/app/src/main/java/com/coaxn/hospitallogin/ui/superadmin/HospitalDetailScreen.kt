@@ -34,6 +34,7 @@ import com.coaxn.hospitallogin.ui.common.FullScreenError
 import com.coaxn.hospitallogin.ui.common.FullScreenLoading
 import com.coaxn.hospitallogin.ui.common.StatusChip
 import com.coaxn.hospitallogin.ui.common.UiState
+import com.coaxn.hospitallogin.ui.common.Validators
 import com.coaxn.hospitallogin.ui.settings.SectionCard
 
 @Composable
@@ -58,7 +59,9 @@ private fun HospitalDetailContent(
     hospitalId: String,
 ) {
     var reason by remember { mutableStateOf("") }
+    var reasonError by remember { mutableStateOf<String?>(null) }
     var paymentNotes by remember { mutableStateOf("") }
+    var paymentNotesError by remember { mutableStateOf<String?>(null) }
     val hospital = data.hospital
 
     LazyColumn(
@@ -85,13 +88,35 @@ private fun HospitalDetailContent(
 
         item {
             SectionCard("Change status") {
-                OutlinedTextField(reason, { reason = it }, label = { Text("Reason") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(
+                    reason,
+                    { reason = it; reasonError = null },
+                    label = { Text("Reason") },
+                    modifier = Modifier.fillMaxWidth(),
+                    isError = reasonError != null,
+                    supportingText = { Text(reasonError ?: "${reason.length}/500") },
+                )
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { viewModel.setStatus(hospitalId, "ACTIVE", reason) }, modifier = Modifier.weight(1f)) { Text("Activate") }
-                    OutlinedButton(onClick = { viewModel.setStatus(hospitalId, "SUSPENDED", reason) }, modifier = Modifier.weight(1f)) { Text("Suspend") }
+                    Button(
+                        onClick = {
+                            reasonError = Validators.lengthRange(reason, 3, 500, "Reason")
+                            if (reasonError == null) viewModel.setStatus(hospitalId, "ACTIVE", reason)
+                        },
+                        modifier = Modifier.weight(1f),
+                    ) { Text("Activate") }
+                    OutlinedButton(
+                        onClick = {
+                            reasonError = Validators.lengthRange(reason, 3, 500, "Reason")
+                            if (reasonError == null) viewModel.setStatus(hospitalId, "SUSPENDED", reason)
+                        },
+                        modifier = Modifier.weight(1f),
+                    ) { Text("Suspend") }
                 }
                 OutlinedButton(
-                    onClick = { viewModel.setStatus(hospitalId, "DEACTIVATED", reason) },
+                    onClick = {
+                        reasonError = Validators.lengthRange(reason, 3, 500, "Reason")
+                        if (reasonError == null) viewModel.setStatus(hospitalId, "DEACTIVATED", reason)
+                    },
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text("Deactivate") }
             }
@@ -99,8 +124,21 @@ private fun HospitalDetailContent(
 
         item {
             SectionCard("Record payment") {
-                OutlinedTextField(paymentNotes, { paymentNotes = it }, label = { Text("Notes") }, modifier = Modifier.fillMaxWidth())
-                Button(onClick = { viewModel.recordPayment(hospitalId, paymentNotes) }, modifier = Modifier.fillMaxWidth()) {
+                OutlinedTextField(
+                    paymentNotes,
+                    { paymentNotes = it; paymentNotesError = null },
+                    label = { Text("Notes") },
+                    modifier = Modifier.fillMaxWidth(),
+                    isError = paymentNotesError != null,
+                    supportingText = { Text(paymentNotesError ?: "${paymentNotes.length}/500") },
+                )
+                Button(
+                    onClick = {
+                        paymentNotesError = Validators.lengthRange(paymentNotes, 3, 500, "Notes")
+                        if (paymentNotesError == null) viewModel.recordPayment(hospitalId, paymentNotes)
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
                     Text("Record Payment")
                 }
             }

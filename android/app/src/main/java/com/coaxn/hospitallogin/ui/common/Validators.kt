@@ -24,6 +24,16 @@ object Validators {
     fun minLength(value: String, min: Int, label: String): String? =
         if (value.isNotBlank() && value.length < min) "$label must be at least $min characters" else null
 
+    fun maxLength(value: String, max: Int, label: String): String? =
+        if (value.length > max) "$label must be under $max characters" else null
+
+    fun lengthRange(value: String, min: Int, max: Int, label: String): String? = when {
+        value.isBlank() -> "$label is required"
+        value.length < min -> "$label must be at least $min characters"
+        value.length > max -> "$label must be under $max characters"
+        else -> null
+    }
+
     fun positiveInt(value: String, label: String, required: Boolean = true): String? {
         if (value.isBlank()) return if (required) "$label is required" else null
         val n = value.toIntOrNull() ?: return "$label must be a number"

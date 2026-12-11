@@ -35,6 +35,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.coaxn.hospitallogin.network.CustomMenuItemDto
+import com.coaxn.hospitallogin.ui.common.Validators
 
 @Composable
 fun CustomMenuScreen(viewModel: SettingsViewModel = viewModel()) {
@@ -53,6 +54,8 @@ fun CustomMenuScreen(viewModel: SettingsViewModel = viewModel()) {
 
     var newMenuTitle by remember { mutableStateOf("") }
     var newMenuReply by remember { mutableStateOf("") }
+    var titleError by remember { mutableStateOf<String?>(null) }
+    var replyError by remember { mutableStateOf<String?>(null) }
 
     Scaffold(
         snackbarHost = {
@@ -90,11 +93,28 @@ fun CustomMenuScreen(viewModel: SettingsViewModel = viewModel()) {
 
         item {
             SectionCard("Add menu item") {
-                OutlinedTextField(newMenuTitle, { newMenuTitle = it }, label = { Text("Title") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                OutlinedTextField(newMenuReply, { newMenuReply = it }, label = { Text("Reply message") }, modifier = Modifier.fillMaxWidth())
+                OutlinedTextField(
+                    newMenuTitle,
+                    { newMenuTitle = it; titleError = null },
+                    label = { Text("Title") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    isError = titleError != null,
+                    supportingText = { Text(titleError ?: "${newMenuTitle.length}/24") },
+                )
+                OutlinedTextField(
+                    newMenuReply,
+                    { newMenuReply = it; replyError = null },
+                    label = { Text("Reply message") },
+                    modifier = Modifier.fillMaxWidth(),
+                    isError = replyError != null,
+                    supportingText = { Text(replyError ?: "${newMenuReply.length}/1000") },
+                )
                 Button(
                     onClick = {
-                        if (newMenuTitle.isNotBlank() && newMenuReply.isNotBlank()) {
+                        titleError = Validators.lengthRange(newMenuTitle, 1, 24, "Title")
+                        replyError = Validators.lengthRange(newMenuReply, 1, 1000, "Reply message")
+                        if (titleError == null && replyError == null) {
                             viewModel.addCustomMenuItem(newMenuTitle, newMenuReply)
                             newMenuTitle = ""
                             newMenuReply = ""

@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.coaxn.hospitallogin.network.MessageTemplateDto
 import com.coaxn.hospitallogin.ui.common.EmptyState
+import com.coaxn.hospitallogin.ui.common.Validators
 
 @Composable
 fun MessageTemplatesScreen(viewModel: SettingsViewModel = viewModel()) {
@@ -88,6 +89,7 @@ fun MessageTemplatesScreen(viewModel: SettingsViewModel = viewModel()) {
 @Composable
 private fun TemplateRow(template: MessageTemplateDto, onSave: (String) -> Unit, onReset: () -> Unit) {
     var text by remember(template.key, template.body) { mutableStateOf(template.body) }
+    var textError by remember(template.key, template.body) { mutableStateOf<String?>(null) }
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(12.dp),
@@ -107,9 +109,20 @@ private fun TemplateRow(template: MessageTemplateDto, onSave: (String) -> Unit, 
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            OutlinedTextField(text, { text = it }, modifier = Modifier.fillMaxWidth())
+            OutlinedTextField(
+                text,
+                { text = it; textError = null },
+                modifier = Modifier.fillMaxWidth(),
+                isError = textError != null,
+                supportingText = { Text(textError ?: "${text.length}/1000") },
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = { onSave(text) }) { Text("Save") }
+                Button(
+                    onClick = {
+                        textError = Validators.lengthRange(text, 1, 1000, "Message")
+                        if (textError == null) onSave(text)
+                    },
+                ) { Text("Save") }
                 OutlinedButton(onClick = onReset) { Text("Reset to default") }
             }
         }
