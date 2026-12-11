@@ -66,6 +66,7 @@ import com.coaxn.hospitallogin.network.DoctorDto
 import com.coaxn.hospitallogin.ui.common.EmptyState
 import com.coaxn.hospitallogin.ui.common.FullScreenError
 import com.coaxn.hospitallogin.ui.common.FullScreenLoading
+import com.coaxn.hospitallogin.ui.common.RefreshOnResume
 import com.coaxn.hospitallogin.ui.common.StatusChip
 import com.coaxn.hospitallogin.ui.common.UiState
 import java.text.SimpleDateFormat
@@ -120,6 +121,7 @@ fun AppointmentsListScreen(onAddAppointment: () -> Unit, viewModel: Appointments
     val filters by viewModel.filters.collectAsState()
     val doctors by viewModel.doctors.collectAsState()
     val actionError by viewModel.actionError.collectAsState()
+    RefreshOnResume(viewModel::load)
 
     var selectedRange by remember { mutableStateOf(QuickRange.ALL) }
     var search by remember { mutableStateOf("") }

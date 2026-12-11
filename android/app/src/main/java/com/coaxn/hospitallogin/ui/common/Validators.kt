@@ -4,6 +4,7 @@ package com.coaxn.hospitallogin.ui.common
 object Validators {
     private val EMAIL_REGEX = Regex("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
     private val PHONE_REGEX = Regex("^[+0-9][0-9\\-\\s()]{6,16}$")
+    private val TIME_REGEX = Regex("^([01]\\d|2[0-3]):([0-5]\\d)$")
 
     fun required(value: String, label: String): String? =
         if (value.isBlank()) "$label is required" else null
@@ -39,5 +40,11 @@ object Validators {
         if (value.isBlank()) return null
         val n = value.toDoubleOrNull() ?: return "$label must be a number"
         return if (n < 0) "$label can't be negative" else null
+    }
+
+    fun time(value: String, label: String, required: Boolean = true): String? = when {
+        value.isBlank() -> if (required) "$label is required" else null
+        !TIME_REGEX.matches(value.trim()) -> "Enter $label as HH:MM (e.g. 09:00)"
+        else -> null
     }
 }

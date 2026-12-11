@@ -49,6 +49,7 @@ import com.coaxn.hospitallogin.network.TopHospitalDto
 import com.coaxn.hospitallogin.ui.common.EmptyState
 import com.coaxn.hospitallogin.ui.common.FullScreenError
 import com.coaxn.hospitallogin.ui.common.FullScreenLoading
+import com.coaxn.hospitallogin.ui.common.RefreshOnResume
 import com.coaxn.hospitallogin.ui.common.UiState
 
 private data class Stat(val label: String, val value: Int, val icon: ImageVector, val tint: Color, val tintBg: Color)
@@ -56,6 +57,7 @@ private data class Stat(val label: String, val value: Int, val icon: ImageVector
 @Composable
 fun OverviewScreen(viewModel: OverviewViewModel = viewModel()) {
     val state by viewModel.state.collectAsState()
+    RefreshOnResume(viewModel::load)
 
     when (val s = state) {
         is UiState.Loading -> FullScreenLoading()

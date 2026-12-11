@@ -49,6 +49,10 @@ data class ScheduleRow(
     val endTime: String,
     val breakStart: String,
     val breakEnd: String,
+    val startTimeError: String? = null,
+    val endTimeError: String? = null,
+    val breakStartError: String? = null,
+    val breakEndError: String? = null,
 )
 
 class DoctorDetailViewModel(application: Application) : AndroidViewModel(application) {

@@ -38,6 +38,7 @@ import com.coaxn.hospitallogin.network.DoctorDto
 import com.coaxn.hospitallogin.ui.common.EmptyState
 import com.coaxn.hospitallogin.ui.common.FullScreenError
 import com.coaxn.hospitallogin.ui.common.FullScreenLoading
+import com.coaxn.hospitallogin.ui.common.RefreshOnResume
 import com.coaxn.hospitallogin.ui.common.StatusChip
 import com.coaxn.hospitallogin.ui.common.UiState
 
@@ -49,6 +50,7 @@ fun DoctorsListScreen(
     viewModel: DoctorsListViewModel = viewModel(),
 ) {
     val state by viewModel.state.collectAsState()
+    RefreshOnResume(viewModel::load)
 
     Scaffold(
         floatingActionButton = {

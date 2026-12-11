@@ -130,6 +130,7 @@ private fun DoctorDetailContent(
     var newUnavailableDate by remember { mutableStateOf("") }
     var newUnavailableReason by remember { mutableStateOf("") }
     var showDatePicker by remember { mutableStateOf(false) }
+    var scheduleError by remember(doctor.id) { mutableStateOf<String?>(null) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(16.dp),
@@ -224,8 +225,42 @@ private fun DoctorDetailContent(
 
         if (isAdmin) {
             item {
-                Button(onClick = { viewModel.saveSchedule(doctorId, rows.value) }, modifier = Modifier.fillMaxWidth()) {
-                    Text("Save schedule")
+                androidx.compose.foundation.layout.Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (scheduleError != null) {
+                        Text(scheduleError!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
+                    }
+                    Button(
+                        onClick = {
+                            val validated = rows.value.map { row ->
+                                if (!row.enabled) {
+                                    row.copy(startTimeError = null, endTimeError = null, breakStartError = null, breakEndError = null)
+                                } else {
+                                    val startErr = Validators.time(row.startTime, "Start time")
+                                    val endErr = Validators.time(row.endTime, "End time")
+                                    val rangeErr = if (startErr == null && endErr == null && row.startTime >= row.endTime) {
+                                        "Start time must be before end time"
+                                    } else null
+                                    row.copy(
+                                        startTimeError = startErr,
+                                        endTimeError = endErr ?: rangeErr,
+                                        breakStartError = Validators.time(row.breakStart, "Break start", required = false),
+                                        breakEndError = Validators.time(row.breakEnd, "Break end", required = false),
+                                    )
+                                }
+                            }
+                            rows.value = validated
+                            val hasError = validated.any {
+                                it.enabled && (it.startTimeError != null || it.endTimeError != null || it.breakStartError != null || it.breakEndError != null)
+                            }
+                            scheduleError = if (hasError) "Fix the highlighted schedule fields" else null
+                            if (!hasError) {
+                                viewModel.saveSchedule(doctorId, validated)
+                            }
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text("Save schedule")
+                    }
                 }
             }
         }
@@ -307,17 +342,63 @@ private fun ScheduleRowEditor(row: ScheduleRow, enabled: Boolean, onChange: (Sch
     ) {
         androidx.compose.foundation.layout.Column(Modifier.padding(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Switch(checked = row.enabled, onCheckedChange = { onChange(row.copy(enabled = it)) }, enabled = enabled)
+                Switch(
+                    checked = row.enabled,
+                    onCheckedChange = {
+                        onChange(row.copy(enabled = it, startTimeError = null, endTimeError = null, breakStartError = null, breakEndError = null))
+                    },
+                    enabled = enabled,
+                )
                 Text(WEEKDAY_LABELS[row.weekday], fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 8.dp))
             }
             if (row.enabled) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(row.startTime, { onChange(row.copy(startTime = it)) }, label = { Text("Start") }, modifier = Modifier.fillMaxWidth(0.5f), singleLine = true, enabled = enabled)
-                    OutlinedTextField(row.endTime, { onChange(row.copy(endTime = it)) }, label = { Text("End") }, modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = enabled)
+                    OutlinedTextField(
+                        row.startTime,
+                        { onChange(row.copy(startTime = it, startTimeError = null)) },
+                        label = { Text("Start") },
+                        placeholder = { Text("HH:MM") },
+                        modifier = Modifier.fillMaxWidth(0.5f),
+                        singleLine = true,
+                        enabled = enabled,
+                        isError = row.startTimeError != null,
+                        supportingText = { row.startTimeError?.let { Text(it) } },
+                    )
+                    OutlinedTextField(
+                        row.endTime,
+                        { onChange(row.copy(endTime = it, endTimeError = null)) },
+                        label = { Text("End") },
+                        placeholder = { Text("HH:MM") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        enabled = enabled,
+                        isError = row.endTimeError != null,
+                        supportingText = { row.endTimeError?.let { Text(it) } },
+                    )
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(row.breakStart, { onChange(row.copy(breakStart = it)) }, label = { Text("Break start") }, modifier = Modifier.fillMaxWidth(0.5f), singleLine = true, enabled = enabled)
-                    OutlinedTextField(row.breakEnd, { onChange(row.copy(breakEnd = it)) }, label = { Text("Break end") }, modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = enabled)
+                    OutlinedTextField(
+                        row.breakStart,
+                        { onChange(row.copy(breakStart = it, breakStartError = null)) },
+                        label = { Text("Break start") },
+                        placeholder = { Text("HH:MM") },
+                        modifier = Modifier.fillMaxWidth(0.5f),
+                        singleLine = true,
+                        enabled = enabled,
+                        isError = row.breakStartError != null,
+                        supportingText = { row.breakStartError?.let { Text(it) } },
+                    )
+                    OutlinedTextField(
+                        row.breakEnd,
+                        { onChange(row.copy(breakEnd = it, breakEndError = null)) },
+                        label = { Text("Break end") },
+                        placeholder = { Text("HH:MM") },
+                        modifier = Modifier.fillMaxWidth(),
+                        singleLine = true,
+                        enabled = enabled,
+                        isError = row.breakEndError != null,
+                        supportingText = { row.breakEndError?.let { Text(it) } },
+                    )
                 }
             }
         }

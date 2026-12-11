@@ -42,6 +42,7 @@ import com.coaxn.hospitallogin.network.PatientDto
 import com.coaxn.hospitallogin.ui.common.EmptyState
 import com.coaxn.hospitallogin.ui.common.FullScreenError
 import com.coaxn.hospitallogin.ui.common.FullScreenLoading
+import com.coaxn.hospitallogin.ui.common.RefreshOnResume
 import com.coaxn.hospitallogin.ui.common.UiState
 
 private val AvatarColors = listOf(
@@ -57,6 +58,7 @@ private val AvatarColors = listOf(
 fun PatientsListScreen(onOpenPatient: (String) -> Unit, viewModel: PatientsListViewModel = viewModel()) {
     val state by viewModel.state.collectAsState()
     var query by remember { mutableStateOf("") }
+    RefreshOnResume { viewModel.load(query.ifBlank { null }) }
 
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         OutlinedTextField(
