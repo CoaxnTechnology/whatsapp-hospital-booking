@@ -41,8 +41,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.coaxn.hospitallogin.network.DoctorDto
@@ -60,6 +62,12 @@ import java.util.Locale
 import java.util.TimeZone
 
 private val WEEKDAY_LABELS = listOf("Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
+
+/** Auto-inserts the ":" as digits are typed, e.g. "1200" -> "12:00", so a time field never needs the user to type the colon themselves. */
+private fun formatTimeInput(raw: String): String {
+    val digits = raw.filter(Char::isDigit).take(4)
+    return if (digits.length <= 2) digits else "${digits.take(2)}:${digits.drop(2)}"
+}
 
 private fun isoDateUtc(millis: Long): String {
     val sdf = SimpleDateFormat("yyyy-MM-dd", Locale.US)
@@ -355,23 +363,25 @@ private fun ScheduleRowEditor(row: ScheduleRow, enabled: Boolean, onChange: (Sch
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         row.startTime,
-                        { onChange(row.copy(startTime = it, startTimeError = null)) },
+                        { onChange(row.copy(startTime = formatTimeInput(it), startTimeError = null)) },
                         label = { Text("Start") },
                         placeholder = { Text("HH:MM") },
                         modifier = Modifier.fillMaxWidth(0.5f),
                         singleLine = true,
                         enabled = enabled,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         isError = row.startTimeError != null,
                         supportingText = { row.startTimeError?.let { Text(it) } },
                     )
                     OutlinedTextField(
                         row.endTime,
-                        { onChange(row.copy(endTime = it, endTimeError = null)) },
+                        { onChange(row.copy(endTime = formatTimeInput(it), endTimeError = null)) },
                         label = { Text("End") },
                         placeholder = { Text("HH:MM") },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                         enabled = enabled,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         isError = row.endTimeError != null,
                         supportingText = { row.endTimeError?.let { Text(it) } },
                     )
@@ -379,23 +389,25 @@ private fun ScheduleRowEditor(row: ScheduleRow, enabled: Boolean, onChange: (Sch
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(
                         row.breakStart,
-                        { onChange(row.copy(breakStart = it, breakStartError = null)) },
+                        { onChange(row.copy(breakStart = formatTimeInput(it), breakStartError = null)) },
                         label = { Text("Break start") },
                         placeholder = { Text("HH:MM") },
                         modifier = Modifier.fillMaxWidth(0.5f),
                         singleLine = true,
                         enabled = enabled,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         isError = row.breakStartError != null,
                         supportingText = { row.breakStartError?.let { Text(it) } },
                     )
                     OutlinedTextField(
                         row.breakEnd,
-                        { onChange(row.copy(breakEnd = it, breakEndError = null)) },
+                        { onChange(row.copy(breakEnd = formatTimeInput(it), breakEndError = null)) },
                         label = { Text("Break end") },
                         placeholder = { Text("HH:MM") },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                         enabled = enabled,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         isError = row.breakEndError != null,
                         supportingText = { row.breakEndError?.let { Text(it) } },
                     )
