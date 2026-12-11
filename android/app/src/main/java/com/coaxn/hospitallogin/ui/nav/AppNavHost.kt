@@ -79,25 +79,25 @@ fun AppNavHost(session: Session, onSignOut: () -> Unit) {
             TopAppBar(
                 title = { Text(session.hospitalName ?: "Coaxn Hospital") },
                 navigationIcon = {
+                    val logo = absoluteUrl(logoUrl)
                     Box(
-                        modifier = Modifier.padding(start = 12.dp).size(36.dp).clip(CircleShape)
-                            .background(MaterialTheme.colorScheme.primary),
+                        modifier = Modifier.padding(start = 12.dp).size(48.dp).clip(CircleShape)
+                            .background(if (logo != null) androidx.compose.ui.graphics.Color.White else MaterialTheme.colorScheme.primary),
                         contentAlignment = Alignment.Center,
                     ) {
-                        val logo = absoluteUrl(logoUrl)
                         if (logo != null) {
                             AsyncImage(
                                 model = logo,
                                 contentDescription = "Hospital logo",
-                                modifier = Modifier.size(36.dp).clip(CircleShape),
-                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.size(42.dp).clip(CircleShape),
+                                contentScale = ContentScale.Fit,
                             )
                         } else {
                             Icon(
                                 Icons.Filled.LocalHospital,
                                 contentDescription = "Hospital logo",
                                 tint = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.size(22.dp),
+                                modifier = Modifier.size(26.dp),
                             )
                         }
                     }
