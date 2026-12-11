@@ -39,22 +39,26 @@ import kotlinx.coroutines.delay
  * Each nav back-stack entry keeps its own ViewModel alive (and its stale
  * data) while another screen is pushed on top, so without this a list only
  * ever reflects what it loaded the first time it was opened, until the app
- * is killed and relaunched. Skips the very first RESUME since the
- * ViewModel's own `init` already loads data once on creation.
+ * is killed and relaunched.
+ *
+ * Deliberately does NOT try to skip the first RESUME: pushing a child
+ * screen tears down and later rebuilds this composable's own effects (even
+ * though the underlying nav back-stack entry and its ViewModel survive),
+ * so a "skip the first call" flag kept in this effect's own closure gets
+ * reset every time the screen is re-entered — which then incorrectly eats
+ * the exact resume this is meant to catch (e.g. popping back after saving
+ * a new doctor). Always reloading here instead means one harmless extra
+ * fetch alongside the ViewModel's own `init` on a screen's very first
+ * open, in exchange for never silently missing a real refresh.
  */
 @Composable
 fun RefreshOnResume(onResume: () -> Unit) {
     val lifecycleOwner = LocalLifecycleOwner.current
     val latestOnResume by rememberUpdatedState(onResume)
     DisposableEffect(lifecycleOwner) {
-        var isFirstResume = true
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
-                if (isFirstResume) {
-                    isFirstResume = false
-                } else {
-                    latestOnResume()
-                }
+                latestOnResume()
             }
         }
         lifecycleOwner.lifecycle.addObserver(observer)
