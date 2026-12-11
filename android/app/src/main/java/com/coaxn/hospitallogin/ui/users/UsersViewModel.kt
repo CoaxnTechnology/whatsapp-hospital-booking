@@ -7,6 +7,7 @@ import com.coaxn.hospitallogin.network.ApiClient
 import com.coaxn.hospitallogin.network.HospitalUserRequest
 import com.coaxn.hospitallogin.network.StatusRequest
 import com.coaxn.hospitallogin.network.UserRecordDto
+import com.coaxn.hospitallogin.ui.common.ResumeGate
 import com.coaxn.hospitallogin.ui.common.UiState
 import com.coaxn.hospitallogin.ui.common.retrofitErrorMessage
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,7 +21,13 @@ class UsersListViewModel(application: Application) : AndroidViewModel(applicatio
     private val _state = MutableStateFlow<UiState<List<UserRecordDto>>>(UiState.Loading)
     val state: StateFlow<UiState<List<UserRecordDto>>> = _state.asStateFlow()
 
+    private val resumeGate = ResumeGate()
+
     init { load() }
+
+    fun reloadOnResume() {
+        if (resumeGate.shouldReload()) load()
+    }
 
     fun load() {
         _state.value = UiState.Loading

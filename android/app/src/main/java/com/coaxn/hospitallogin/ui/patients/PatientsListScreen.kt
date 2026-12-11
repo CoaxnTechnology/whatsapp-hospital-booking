@@ -59,7 +59,7 @@ private val AvatarColors = listOf(
 fun PatientsListScreen(onOpenPatient: (String) -> Unit, viewModel: PatientsListViewModel = viewModel()) {
     val state by viewModel.state.collectAsState()
     var query by remember { mutableStateOf("") }
-    RefreshOnResume { viewModel.load(query.ifBlank { null }) }
+    RefreshOnResume { viewModel.reloadOnResume(query.ifBlank { null }) }
     PollWhileVisible { viewModel.load(query.ifBlank { null }, silent = true) }
 
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {

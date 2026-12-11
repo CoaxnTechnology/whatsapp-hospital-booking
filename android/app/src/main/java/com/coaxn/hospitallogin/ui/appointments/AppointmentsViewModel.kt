@@ -10,6 +10,7 @@ import com.coaxn.hospitallogin.network.ManualBookingRequest
 import com.coaxn.hospitallogin.network.RescheduleRequest
 import com.coaxn.hospitallogin.network.SlotDto
 import com.coaxn.hospitallogin.network.StatusRequest
+import com.coaxn.hospitallogin.ui.common.ResumeGate
 import com.coaxn.hospitallogin.ui.common.UiState
 import com.coaxn.hospitallogin.ui.common.retrofitErrorMessage
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -48,10 +49,15 @@ class AppointmentsListViewModel(application: Application) : AndroidViewModel(app
     val rescheduleSlots: StateFlow<UiState<List<SlotDto>>> = _rescheduleSlots.asStateFlow()
 
     private var searchJob: kotlinx.coroutines.Job? = null
+    private val resumeGate = ResumeGate()
 
     init {
         loadDoctors()
         load()
+    }
+
+    fun reloadOnResume() {
+        if (resumeGate.shouldReload()) load()
     }
 
     private fun loadDoctors() {

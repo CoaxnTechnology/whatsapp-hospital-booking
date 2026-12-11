@@ -97,7 +97,7 @@ private fun niceMax(maxValue: Int, steps: Int): Int {
 @Composable
 fun DashboardScreen(viewModel: DashboardViewModel = viewModel()) {
     val state by viewModel.state.collectAsState()
-    RefreshOnResume(viewModel::load)
+    RefreshOnResume(viewModel::reloadOnResume)
     PollWhileVisible { viewModel.load(silent = true) }
 
     when (val s = state) {

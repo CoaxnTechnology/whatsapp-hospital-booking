@@ -50,7 +50,7 @@ fun DoctorsListScreen(
     viewModel: DoctorsListViewModel = viewModel(),
 ) {
     val state by viewModel.state.collectAsState()
-    RefreshOnResume(viewModel::load)
+    RefreshOnResume(viewModel::reloadOnResume)
 
     Scaffold(
         floatingActionButton = {

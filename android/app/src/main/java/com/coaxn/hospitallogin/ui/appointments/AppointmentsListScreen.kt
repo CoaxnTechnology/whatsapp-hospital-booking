@@ -122,7 +122,7 @@ fun AppointmentsListScreen(onAddAppointment: () -> Unit, viewModel: Appointments
     val filters by viewModel.filters.collectAsState()
     val doctors by viewModel.doctors.collectAsState()
     val actionError by viewModel.actionError.collectAsState()
-    RefreshOnResume(viewModel::load)
+    RefreshOnResume(viewModel::reloadOnResume)
     PollWhileVisible { viewModel.load(silent = true) }
 
     var selectedRange by remember { mutableStateOf(QuickRange.ALL) }

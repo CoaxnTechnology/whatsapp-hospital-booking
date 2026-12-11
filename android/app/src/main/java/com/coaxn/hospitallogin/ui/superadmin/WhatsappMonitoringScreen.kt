@@ -41,7 +41,7 @@ import com.coaxn.hospitallogin.ui.common.UiState
 @Composable
 fun WhatsappMonitoringScreen(viewModel: WhatsappMonitoringViewModel = viewModel()) {
     val state by viewModel.state.collectAsState()
-    RefreshOnResume(viewModel::load)
+    RefreshOnResume(viewModel::reloadOnResume)
 
     Box(Modifier.fillMaxSize()) {
         when (val s = state) {

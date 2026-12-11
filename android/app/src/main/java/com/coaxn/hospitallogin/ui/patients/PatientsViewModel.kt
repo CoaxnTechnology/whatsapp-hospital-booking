@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.coaxn.hospitallogin.network.ApiClient
 import com.coaxn.hospitallogin.network.PatientDto
 import com.coaxn.hospitallogin.network.PatientRequest
+import com.coaxn.hospitallogin.ui.common.ResumeGate
 import com.coaxn.hospitallogin.ui.common.UiState
 import com.coaxn.hospitallogin.ui.common.retrofitErrorMessage
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -20,9 +21,14 @@ class PatientsListViewModel(application: Application) : AndroidViewModel(applica
     val state: StateFlow<UiState<List<PatientDto>>> = _state.asStateFlow()
 
     private var searchJob: kotlinx.coroutines.Job? = null
+    private val resumeGate = ResumeGate()
 
     init {
         load(null)
+    }
+
+    fun reloadOnResume(search: String?) {
+        if (resumeGate.shouldReload()) load(search)
     }
 
     fun search(query: String) {

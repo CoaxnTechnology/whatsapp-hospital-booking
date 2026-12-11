@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.coaxn.hospitallogin.network.ApiClient
 import com.coaxn.hospitallogin.network.DashboardResponse
+import com.coaxn.hospitallogin.ui.common.ResumeGate
 import com.coaxn.hospitallogin.ui.common.UiState
 import com.coaxn.hospitallogin.ui.common.retrofitErrorMessage
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,8 +19,14 @@ class DashboardViewModel(application: Application) : AndroidViewModel(applicatio
     private val _state = MutableStateFlow<UiState<DashboardResponse>>(UiState.Loading)
     val state: StateFlow<UiState<DashboardResponse>> = _state.asStateFlow()
 
+    private val resumeGate = ResumeGate()
+
     init {
         load()
+    }
+
+    fun reloadOnResume() {
+        if (resumeGate.shouldReload()) load()
     }
 
     fun load(silent: Boolean = false) {

@@ -9,6 +9,7 @@ import com.coaxn.hospitallogin.network.DoctorRequest
 import com.coaxn.hospitallogin.network.ScheduleEntryRequest
 import com.coaxn.hospitallogin.network.StatusRequest
 import com.coaxn.hospitallogin.network.UnavailableDateRequest
+import com.coaxn.hospitallogin.ui.common.ResumeGate
 import com.coaxn.hospitallogin.ui.common.UiState
 import com.coaxn.hospitallogin.ui.common.retrofitErrorMessage
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -22,7 +23,13 @@ class DoctorsListViewModel(application: Application) : AndroidViewModel(applicat
     private val _state = MutableStateFlow<UiState<List<DoctorDto>>>(UiState.Loading)
     val state: StateFlow<UiState<List<DoctorDto>>> = _state.asStateFlow()
 
+    private val resumeGate = ResumeGate()
+
     init { load() }
+
+    fun reloadOnResume() {
+        if (resumeGate.shouldReload()) load()
+    }
 
     fun load() {
         _state.value = UiState.Loading

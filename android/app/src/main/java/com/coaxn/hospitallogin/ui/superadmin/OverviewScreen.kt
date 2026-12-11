@@ -57,7 +57,7 @@ private data class Stat(val label: String, val value: Int, val icon: ImageVector
 @Composable
 fun OverviewScreen(viewModel: OverviewViewModel = viewModel()) {
     val state by viewModel.state.collectAsState()
-    RefreshOnResume(viewModel::load)
+    RefreshOnResume(viewModel::reloadOnResume)
 
     when (val s = state) {
         is UiState.Loading -> FullScreenLoading()

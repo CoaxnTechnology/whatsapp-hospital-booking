@@ -11,6 +11,7 @@ import com.coaxn.hospitallogin.network.HospitalWithAdminRequest
 import com.coaxn.hospitallogin.network.PaymentRequest
 import com.coaxn.hospitallogin.network.SuperAdminOverviewResponse
 import com.coaxn.hospitallogin.network.WhatsappConnectionDto
+import com.coaxn.hospitallogin.ui.common.ResumeGate
 import com.coaxn.hospitallogin.ui.common.UiState
 import com.coaxn.hospitallogin.ui.common.retrofitErrorMessage
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -24,7 +25,13 @@ class OverviewViewModel(application: Application) : AndroidViewModel(application
     private val _state = MutableStateFlow<UiState<SuperAdminOverviewResponse>>(UiState.Loading)
     val state: StateFlow<UiState<SuperAdminOverviewResponse>> = _state.asStateFlow()
 
+    private val resumeGate = ResumeGate()
+
     init { load() }
+
+    fun reloadOnResume() {
+        if (resumeGate.shouldReload()) load()
+    }
 
     fun load() {
         _state.value = UiState.Loading
@@ -50,7 +57,13 @@ class HospitalsListViewModel(application: Application) : AndroidViewModel(applic
     private val _state = MutableStateFlow<UiState<List<HospitalDto>>>(UiState.Loading)
     val state: StateFlow<UiState<List<HospitalDto>>> = _state.asStateFlow()
 
+    private val resumeGate = ResumeGate()
+
     init { load() }
+
+    fun reloadOnResume() {
+        if (resumeGate.shouldReload()) load()
+    }
 
     fun load() {
         _state.value = UiState.Loading
@@ -153,7 +166,13 @@ class WhatsappMonitoringViewModel(application: Application) : AndroidViewModel(a
     private val _state = MutableStateFlow<UiState<List<WhatsappConnectionDto>>>(UiState.Loading)
     val state: StateFlow<UiState<List<WhatsappConnectionDto>>> = _state.asStateFlow()
 
+    private val resumeGate = ResumeGate()
+
     init { load() }
+
+    fun reloadOnResume() {
+        if (resumeGate.shouldReload()) load()
+    }
 
     fun load() {
         _state.value = UiState.Loading
