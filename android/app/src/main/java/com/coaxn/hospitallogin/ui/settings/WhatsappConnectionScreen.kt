@@ -62,6 +62,7 @@ import com.coaxn.hospitallogin.network.HospitalDto
 import com.coaxn.hospitallogin.ui.common.FullScreenError
 import com.coaxn.hospitallogin.ui.common.FullScreenLoading
 import com.coaxn.hospitallogin.ui.common.UiState
+import com.coaxn.hospitallogin.ui.common.Validators
 
 private val ConnectedColor = Color(0xFF059669)
 private val ConnectedColorBg = Color(0xFFD1FAE5)
@@ -118,6 +119,7 @@ private fun WhatsappConnectionContent(
     var phoneNumber by remember(account?.phoneNumber) { mutableStateOf(account?.phoneNumber ?: "") }
     var accessToken by remember(account?.status, account?.lastConnectedAt) { mutableStateOf("") }
     var tokenVisible by remember { mutableStateOf(false) }
+    var phoneNumberError by remember(account?.phoneNumber) { mutableStateOf<String?>(null) }
 
     val formValid = wabaId.isNotBlank() && phoneNumberId.isNotBlank() && businessId.isNotBlank() &&
         phoneNumber.isNotBlank() && accessToken.isNotBlank()
@@ -232,10 +234,12 @@ private fun WhatsappConnectionContent(
                     modifier = Modifier.fillMaxWidth(), singleLine = true,
                 )
                 OutlinedTextField(
-                    phoneNumber, { phoneNumber = it },
+                    phoneNumber, { phoneNumber = it; phoneNumberError = null },
                     label = { Text("Phone number") },
                     leadingIcon = { Icon(Icons.Filled.Phone, contentDescription = null) },
                     modifier = Modifier.fillMaxWidth(), singleLine = true,
+                    isError = phoneNumberError != null,
+                    supportingText = { phoneNumberError?.let { Text(it) } },
                 )
                 OutlinedTextField(
                     accessToken, { accessToken = it },
@@ -255,7 +259,12 @@ private fun WhatsappConnectionContent(
 
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Button(
-                        onClick = { viewModel.connectWhatsapp(wabaId, phoneNumberId, businessId, phoneNumber, accessToken) },
+                        onClick = {
+                            phoneNumberError = Validators.phone(phoneNumber, "Phone number")
+                            if (phoneNumberError == null) {
+                                viewModel.connectWhatsapp(wabaId, phoneNumberId, businessId, phoneNumber, accessToken)
+                            }
+                        },
                         enabled = formValid && !pending,
                         modifier = Modifier.weight(1f),
                     ) {

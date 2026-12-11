@@ -34,6 +34,7 @@ import com.coaxn.hospitallogin.ui.common.FullScreenError
 import com.coaxn.hospitallogin.ui.common.FullScreenLoading
 import com.coaxn.hospitallogin.ui.common.StatusChip
 import com.coaxn.hospitallogin.ui.common.UiState
+import com.coaxn.hospitallogin.ui.common.Validators
 import com.coaxn.hospitallogin.ui.settings.SectionCard
 
 private val ROLES = listOf("HOSPITAL_ADMIN", "RECEPTIONIST")
@@ -60,6 +61,8 @@ private fun UserDetailContent(user: UserRecordDto, actionError: String?, viewMod
     var email by remember(user.id) { mutableStateOf(user.email) }
     var role by remember(user.id) { mutableStateOf(user.role) }
     var roleMenuExpanded by remember { mutableStateOf(false) }
+    var nameError by remember(user.id) { mutableStateOf<String?>(null) }
+    var emailError by remember(user.id) { mutableStateOf<String?>(null) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(16.dp),
@@ -75,8 +78,24 @@ private fun UserDetailContent(user: UserRecordDto, actionError: String?, viewMod
         item {
             SectionCard("Account details") {
                 actionError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-                OutlinedTextField(name, { name = it }, label = { Text("Name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                OutlinedTextField(email, { email = it }, label = { Text("Email") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(
+                    name,
+                    { name = it; nameError = null },
+                    label = { Text("Name") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    isError = nameError != null,
+                    supportingText = { nameError?.let { Text(it) } },
+                )
+                OutlinedTextField(
+                    email,
+                    { email = it; emailError = null },
+                    label = { Text("Email") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    isError = emailError != null,
+                    supportingText = { emailError?.let { Text(it) } },
+                )
 
                 ExposedDropdownMenuBox(expanded = roleMenuExpanded, onExpandedChange = { roleMenuExpanded = it }) {
                     OutlinedTextField(
@@ -94,7 +113,16 @@ private fun UserDetailContent(user: UserRecordDto, actionError: String?, viewMod
                     }
                 }
 
-                Button(onClick = { viewModel.update(userId, name, email, role) }, modifier = Modifier.fillMaxWidth()) {
+                Button(
+                    onClick = {
+                        nameError = Validators.required(name, "Name")
+                        emailError = Validators.email(email)
+                        if (nameError == null && emailError == null) {
+                            viewModel.update(userId, name, email, role)
+                        }
+                    },
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
                     Text("Save")
                 }
 

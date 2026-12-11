@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.coaxn.hospitallogin.ui.common.Validators
 import com.coaxn.hospitallogin.ui.settings.SectionCard
 
 @Composable
@@ -40,6 +41,12 @@ fun NewHospitalScreen(onCreated: () -> Unit, viewModel: NewHospitalViewModel = v
     var adminEmail by remember { mutableStateOf("") }
     var adminPassword by remember { mutableStateOf("") }
     var trialDays by remember { mutableStateOf("14") }
+    var nameError by remember { mutableStateOf<String?>(null) }
+    var emailError by remember { mutableStateOf<String?>(null) }
+    var phoneError by remember { mutableStateOf<String?>(null) }
+    var adminNameError by remember { mutableStateOf<String?>(null) }
+    var adminEmailError by remember { mutableStateOf<String?>(null) }
+    var adminPasswordError by remember { mutableStateOf<String?>(null) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(16.dp),
@@ -59,28 +66,86 @@ fun NewHospitalScreen(onCreated: () -> Unit, viewModel: NewHospitalViewModel = v
         item {
             SectionCard("Hospital details") {
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-                OutlinedTextField(name, { name = it }, label = { Text("Hospital name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(
+                    name,
+                    { name = it; nameError = null },
+                    label = { Text("Hospital name") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    isError = nameError != null,
+                    supportingText = { nameError?.let { Text(it) } },
+                )
                 OutlinedTextField(address, { address = it }, label = { Text("Address") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 OutlinedTextField(contactPerson, { contactPerson = it }, label = { Text("Contact person") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                OutlinedTextField(email, { email = it }, label = { Text("Email") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                OutlinedTextField(phone, { phone = it }, label = { Text("Phone") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(
+                    email,
+                    { email = it; emailError = null },
+                    label = { Text("Email") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    isError = emailError != null,
+                    supportingText = { emailError?.let { Text(it) } },
+                )
+                OutlinedTextField(
+                    phone,
+                    { phone = it; phoneError = null },
+                    label = { Text("Phone") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    isError = phoneError != null,
+                    supportingText = { phoneError?.let { Text(it) } },
+                )
                 OutlinedTextField(timezone, { timezone = it }, label = { Text("Timezone") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
             }
         }
 
         item {
             SectionCard("Admin account") {
-                OutlinedTextField(adminName, { adminName = it }, label = { Text("Admin name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                OutlinedTextField(adminEmail, { adminEmail = it }, label = { Text("Admin email") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                OutlinedTextField(adminPassword, { adminPassword = it }, label = { Text("Admin password") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(
+                    adminName,
+                    { adminName = it; adminNameError = null },
+                    label = { Text("Admin name") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    isError = adminNameError != null,
+                    supportingText = { adminNameError?.let { Text(it) } },
+                )
+                OutlinedTextField(
+                    adminEmail,
+                    { adminEmail = it; adminEmailError = null },
+                    label = { Text("Admin email") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    isError = adminEmailError != null,
+                    supportingText = { adminEmailError?.let { Text(it) } },
+                )
+                OutlinedTextField(
+                    adminPassword,
+                    { adminPassword = it; adminPasswordError = null },
+                    label = { Text("Admin password") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    isError = adminPasswordError != null,
+                    supportingText = { adminPasswordError?.let { Text(it) } },
+                )
                 OutlinedTextField(trialDays, { trialDays = it.filter(Char::isDigit) }, label = { Text("Trial days") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 Button(
                     onClick = {
-                        viewModel.create(
-                            name, address.ifBlank { null }, contactPerson.ifBlank { null }, email.ifBlank { null },
-                            phone.ifBlank { null }, timezone, adminName, adminEmail, adminPassword,
-                            trialDays.toIntOrNull() ?: 14,
-                        )
+                        nameError = Validators.required(name, "Hospital name")
+                        emailError = Validators.email(email, required = false)
+                        phoneError = Validators.phone(phone, "Phone", required = false)
+                        adminNameError = Validators.required(adminName, "Admin name")
+                        adminEmailError = Validators.email(adminEmail)
+                        adminPasswordError = Validators.minLength(adminPassword, 8, "Admin password") ?: Validators.required(adminPassword, "Admin password")
+                        if (nameError == null && emailError == null && phoneError == null &&
+                            adminNameError == null && adminEmailError == null && adminPasswordError == null
+                        ) {
+                            viewModel.create(
+                                name, address.ifBlank { null }, contactPerson.ifBlank { null }, email.ifBlank { null },
+                                phone.ifBlank { null }, timezone, adminName, adminEmail, adminPassword,
+                                trialDays.toIntOrNull() ?: 14,
+                            )
+                        }
                     },
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text("Create Hospital") }

@@ -33,6 +33,7 @@ import com.coaxn.hospitallogin.ui.common.FullScreenError
 import com.coaxn.hospitallogin.ui.common.FullScreenLoading
 import com.coaxn.hospitallogin.ui.common.StatusChip
 import com.coaxn.hospitallogin.ui.common.UiState
+import com.coaxn.hospitallogin.ui.common.Validators
 import com.coaxn.hospitallogin.ui.settings.SectionCard
 
 @Composable
@@ -50,6 +51,9 @@ fun PatientDetailScreen(patientId: String, viewModel: PatientDetailViewModel = v
             var mobile by remember(s.data.id) { mutableStateOf(s.data.mobileNumber) }
             var age by remember(s.data.id) { mutableStateOf(s.data.age?.toString() ?: "") }
             var gender by remember(s.data.id) { mutableStateOf(s.data.gender ?: "") }
+            var nameError by remember(s.data.id) { mutableStateOf<String?>(null) }
+            var mobileError by remember(s.data.id) { mutableStateOf<String?>(null) }
+            var ageError by remember(s.data.id) { mutableStateOf<String?>(null) }
 
             LazyColumn(
                 modifier = Modifier.fillMaxSize().padding(16.dp),
@@ -69,12 +73,43 @@ fun PatientDetailScreen(patientId: String, viewModel: PatientDetailViewModel = v
                 item {
                     SectionCard("Profile") {
                         saveError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-                        OutlinedTextField(name, { name = it }, label = { Text("Name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                        OutlinedTextField(mobile, { mobile = it }, label = { Text("Mobile number") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                        OutlinedTextField(age, { age = it.filter(Char::isDigit) }, label = { Text("Age") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                        OutlinedTextField(
+                            name,
+                            { name = it; nameError = null },
+                            label = { Text("Name") },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            isError = nameError != null,
+                            supportingText = { nameError?.let { Text(it) } },
+                        )
+                        OutlinedTextField(
+                            mobile,
+                            { mobile = it; mobileError = null },
+                            label = { Text("Mobile number") },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            isError = mobileError != null,
+                            supportingText = { mobileError?.let { Text(it) } },
+                        )
+                        OutlinedTextField(
+                            age,
+                            { age = it.filter(Char::isDigit); ageError = null },
+                            label = { Text("Age") },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                            isError = ageError != null,
+                            supportingText = { ageError?.let { Text(it) } },
+                        )
                         OutlinedTextField(gender, { gender = it }, label = { Text("Gender") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                         Button(
-                            onClick = { viewModel.save(patientId, name, mobile, age.toIntOrNull(), gender.ifBlank { null }) },
+                            onClick = {
+                                nameError = Validators.required(name, "Name")
+                                mobileError = Validators.phone(mobile)
+                                ageError = Validators.ageRange(age)
+                                if (nameError == null && mobileError == null && ageError == null) {
+                                    viewModel.save(patientId, name, mobile, age.toIntOrNull(), gender.ifBlank { null })
+                                }
+                            },
                             modifier = Modifier.fillMaxWidth(),
                         ) { Text("Save changes") }
                     }

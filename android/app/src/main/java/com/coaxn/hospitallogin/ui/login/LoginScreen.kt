@@ -52,10 +52,12 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.coaxn.hospitallogin.ui.common.Validators
 import com.coaxn.hospitallogin.ui.theme.BrandBlue
 import com.coaxn.hospitallogin.ui.theme.BrandBlueDark
 
 private val FieldFill = Color(0xFFF1F5F9)
+private val FieldErrorFill = Color(0xFFFEE2E2)
 
 @Composable
 fun LoginScreen(viewModel: LoginViewModel = viewModel()) {
@@ -63,7 +65,19 @@ fun LoginScreen(viewModel: LoginViewModel = viewModel()) {
     var email by remember { mutableStateOf("") }
     var password by remember { mutableStateOf("") }
     var passwordVisible by remember { mutableStateOf(false) }
+    var emailError by remember { mutableStateOf<String?>(null) }
+    var passwordError by remember { mutableStateOf<String?>(null) }
     val loading = state is LoginUiState.Loading
+
+    fun submit() {
+        val emailProblem = Validators.email(email)
+        val passwordProblem = Validators.required(password, "Password")
+        emailError = emailProblem
+        passwordError = passwordProblem
+        if (emailProblem == null && passwordProblem == null) {
+            viewModel.login(email.trim(), password)
+        }
+    }
 
     Box(
         modifier = Modifier
@@ -152,9 +166,11 @@ fun LoginScreen(viewModel: LoginViewModel = viewModel()) {
 
                     TextField(
                         value = email,
-                        onValueChange = { email = it },
+                        onValueChange = { email = it; emailError = null },
                         label = { Text("Email") },
-                        leadingIcon = { Icon(Icons.Filled.Email, contentDescription = null, tint = BrandBlue) },
+                        leadingIcon = { Icon(Icons.Filled.Email, contentDescription = null, tint = if (emailError != null) MaterialTheme.colorScheme.error else BrandBlue) },
+                        isError = emailError != null,
+                        supportingText = { emailError?.let { Text(it) } },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email),
                         shape = RoundedCornerShape(16.dp),
                         singleLine = true,
@@ -162,9 +178,11 @@ fun LoginScreen(viewModel: LoginViewModel = viewModel()) {
                             focusedContainerColor = FieldFill,
                             unfocusedContainerColor = FieldFill,
                             disabledContainerColor = FieldFill,
+                            errorContainerColor = FieldErrorFill,
                             focusedIndicatorColor = Color.Transparent,
                             unfocusedIndicatorColor = Color.Transparent,
                             disabledIndicatorColor = Color.Transparent,
+                            errorIndicatorColor = Color.Transparent,
                             cursorColor = BrandBlue,
                             focusedLabelColor = BrandBlue,
                         ),
@@ -173,9 +191,11 @@ fun LoginScreen(viewModel: LoginViewModel = viewModel()) {
 
                     TextField(
                         value = password,
-                        onValueChange = { password = it },
+                        onValueChange = { password = it; passwordError = null },
                         label = { Text("Password") },
-                        leadingIcon = { Icon(Icons.Filled.Lock, contentDescription = null, tint = BrandBlue) },
+                        leadingIcon = { Icon(Icons.Filled.Lock, contentDescription = null, tint = if (passwordError != null) MaterialTheme.colorScheme.error else BrandBlue) },
+                        isError = passwordError != null,
+                        supportingText = { passwordError?.let { Text(it) } },
                         trailingIcon = {
                             IconButton(onClick = { passwordVisible = !passwordVisible }) {
                                 Icon(
@@ -192,9 +212,11 @@ fun LoginScreen(viewModel: LoginViewModel = viewModel()) {
                             focusedContainerColor = FieldFill,
                             unfocusedContainerColor = FieldFill,
                             disabledContainerColor = FieldFill,
+                            errorContainerColor = FieldErrorFill,
                             focusedIndicatorColor = Color.Transparent,
                             unfocusedIndicatorColor = Color.Transparent,
                             disabledIndicatorColor = Color.Transparent,
+                            errorIndicatorColor = Color.Transparent,
                             cursorColor = BrandBlue,
                             focusedLabelColor = BrandBlue,
                         ),
@@ -217,7 +239,7 @@ fun LoginScreen(viewModel: LoginViewModel = viewModel()) {
                             .padding(top = 24.dp)
                             .clip(RoundedCornerShape(16.dp))
                             .background(Brush.horizontalGradient(listOf(BrandBlue, BrandBlueDark)))
-                            .clickable(enabled = !loading) { viewModel.login(email, password) },
+                            .clickable(enabled = !loading) { submit() },
                         contentAlignment = Alignment.Center,
                     ) {
                         if (loading) {

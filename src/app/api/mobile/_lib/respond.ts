@@ -21,6 +21,21 @@ export function sanitizeHospital<T extends { whatsappAccount?: { encryptedAccess
   return { ...hospital, whatsappAccount: restAccount };
 }
 
+/**
+ * Turns Zod's `issues` array into one readable sentence, e.g.
+ * "Email: Enter a valid email address; Password: Password is required" —
+ * so a client that only reads `error` (every mobile screen, today) still
+ * sees the specific field problem instead of a bare "Invalid request".
+ */
+function formatZodMessage(error: ZodError): string {
+  return error.issues
+    .map((issue) => {
+      const field = issue.path.join(".");
+      return field ? `${field}: ${issue.message}` : issue.message;
+    })
+    .join("; ");
+}
+
 export function errorResponse(error: unknown): NextResponse {
   if (error instanceof UnauthorizedError) {
     return NextResponse.json({ error: error.message }, { status: 401 });
@@ -29,7 +44,7 @@ export function errorResponse(error: unknown): NextResponse {
     return NextResponse.json({ error: error.message }, { status: 403 });
   }
   if (error instanceof ZodError) {
-    return NextResponse.json({ error: "Invalid request", issues: error.issues }, { status: 400 });
+    return NextResponse.json({ error: formatZodMessage(error), issues: error.issues }, { status: 400 });
   }
   if (error instanceof Error) {
     return NextResponse.json({ error: error.message }, { status: 400 });

@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.coaxn.hospitallogin.ui.common.Validators
 import com.coaxn.hospitallogin.ui.settings.SectionCard
 
 private val ROLES = listOf("HOSPITAL_ADMIN", "RECEPTIONIST")
@@ -43,6 +44,9 @@ fun NewUserScreen(onCreated: () -> Unit, viewModel: NewUserViewModel = viewModel
     var password by remember { mutableStateOf("") }
     var role by remember { mutableStateOf(ROLES[1]) }
     var roleMenuExpanded by remember { mutableStateOf(false) }
+    var nameError by remember { mutableStateOf<String?>(null) }
+    var emailError by remember { mutableStateOf<String?>(null) }
+    var passwordError by remember { mutableStateOf<String?>(null) }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(16.dp),
@@ -62,9 +66,33 @@ fun NewUserScreen(onCreated: () -> Unit, viewModel: NewUserViewModel = viewModel
         item {
             SectionCard("Account details") {
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-                OutlinedTextField(name, { name = it }, label = { Text("Name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                OutlinedTextField(email, { email = it }, label = { Text("Email") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                OutlinedTextField(password, { password = it }, label = { Text("Password") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(
+                    name,
+                    { name = it; nameError = null },
+                    label = { Text("Name") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    isError = nameError != null,
+                    supportingText = { nameError?.let { Text(it) } },
+                )
+                OutlinedTextField(
+                    email,
+                    { email = it; emailError = null },
+                    label = { Text("Email") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    isError = emailError != null,
+                    supportingText = { emailError?.let { Text(it) } },
+                )
+                OutlinedTextField(
+                    password,
+                    { password = it; passwordError = null },
+                    label = { Text("Password") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    isError = passwordError != null,
+                    supportingText = { passwordError?.let { Text(it) } },
+                )
 
                 ExposedDropdownMenuBox(expanded = roleMenuExpanded, onExpandedChange = { roleMenuExpanded = it }) {
                     OutlinedTextField(
@@ -83,7 +111,14 @@ fun NewUserScreen(onCreated: () -> Unit, viewModel: NewUserViewModel = viewModel
                 }
 
                 Button(
-                    onClick = { viewModel.create(name, email, role, password) },
+                    onClick = {
+                        nameError = Validators.required(name, "Name")
+                        emailError = Validators.email(email)
+                        passwordError = Validators.minLength(password, 8, "Password") ?: Validators.required(password, "Password")
+                        if (nameError == null && emailError == null && passwordError == null) {
+                            viewModel.create(name, email, role, password)
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text("Create") }
             }

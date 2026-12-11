@@ -51,6 +51,7 @@ import com.coaxn.hospitallogin.ui.common.FullScreenError
 import com.coaxn.hospitallogin.ui.common.FullScreenLoading
 import com.coaxn.hospitallogin.ui.common.StatusChip
 import com.coaxn.hospitallogin.ui.common.UiState
+import com.coaxn.hospitallogin.ui.common.Validators
 import com.coaxn.hospitallogin.ui.settings.SectionCard
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -104,6 +105,10 @@ private fun DoctorDetailContent(
     var qualification by remember(doctor.id) { mutableStateOf(doctor.qualification ?: "") }
     var duration by remember(doctor.id) { mutableStateOf(doctor.consultationDuration.toString()) }
     var fee by remember(doctor.id) { mutableStateOf(doctor.fee ?: "") }
+    var nameError by remember(doctor.id) { mutableStateOf<String?>(null) }
+    var specializationError by remember(doctor.id) { mutableStateOf<String?>(null) }
+    var durationError by remember(doctor.id) { mutableStateOf<String?>(null) }
+    var feeError by remember(doctor.id) { mutableStateOf<String?>(null) }
 
     val scheduleByWeekday = (doctor.schedules ?: emptyList()).associateBy { it.weekday }
     val rows = remember(doctor.id) {
@@ -140,17 +145,59 @@ private fun DoctorDetailContent(
         item {
             SectionCard("Details") {
                 actionError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-                OutlinedTextField(name, { name = it }, label = { Text("Name") }, modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = isAdmin)
-                OutlinedTextField(specialization, { specialization = it }, label = { Text("Specialization") }, modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = isAdmin)
+                OutlinedTextField(
+                    name,
+                    { name = it; nameError = null },
+                    label = { Text("Name") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    enabled = isAdmin,
+                    isError = nameError != null,
+                    supportingText = { nameError?.let { Text(it) } },
+                )
+                OutlinedTextField(
+                    specialization,
+                    { specialization = it; specializationError = null },
+                    label = { Text("Specialization") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    enabled = isAdmin,
+                    isError = specializationError != null,
+                    supportingText = { specializationError?.let { Text(it) } },
+                )
                 OutlinedTextField(qualification, { qualification = it }, label = { Text("Qualification") }, modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = isAdmin)
-                OutlinedTextField(duration, { duration = it.filter(Char::isDigit) }, label = { Text("Consultation duration (min)") }, modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = isAdmin)
-                OutlinedTextField(fee, { fee = it }, label = { Text("Fee") }, modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = isAdmin)
+                OutlinedTextField(
+                    duration,
+                    { duration = it.filter(Char::isDigit); durationError = null },
+                    label = { Text("Consultation duration (min)") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    enabled = isAdmin,
+                    isError = durationError != null,
+                    supportingText = { durationError?.let { Text(it) } },
+                )
+                OutlinedTextField(
+                    fee,
+                    { fee = it; feeError = null },
+                    label = { Text("Fee") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    enabled = isAdmin,
+                    isError = feeError != null,
+                    supportingText = { feeError?.let { Text(it) } },
+                )
 
                 if (isAdmin) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         Button(
                             onClick = {
-                                viewModel.updateInfo(doctorId, name, specialization, qualification.ifBlank { null }, duration.toIntOrNull() ?: doctor.consultationDuration, fee.toDoubleOrNull())
+                                nameError = Validators.required(name, "Name")
+                                specializationError = Validators.required(specialization, "Specialization")
+                                durationError = Validators.positiveInt(duration, "Consultation duration")
+                                feeError = Validators.positiveDecimal(fee, "Fee")
+                                if (nameError == null && specializationError == null && durationError == null && feeError == null) {
+                                    viewModel.updateInfo(doctorId, name, specialization, qualification.ifBlank { null }, duration.toIntOrNull() ?: doctor.consultationDuration, fee.toDoubleOrNull())
+                                }
                             },
                         ) { Text("Save details") }
                         OutlinedButton(

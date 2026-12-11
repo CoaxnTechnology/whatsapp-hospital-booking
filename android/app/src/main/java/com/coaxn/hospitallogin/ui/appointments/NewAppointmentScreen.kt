@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.coaxn.hospitallogin.network.DoctorDto
 import com.coaxn.hospitallogin.ui.common.UiState
+import com.coaxn.hospitallogin.ui.common.Validators
 import com.coaxn.hospitallogin.ui.settings.SectionCard
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -54,6 +55,9 @@ fun NewAppointmentScreen(onBooked: () -> Unit, viewModel: NewAppointmentViewMode
     var patientAge by remember { mutableStateOf("") }
     var patientGender by remember { mutableStateOf("") }
     var notes by remember { mutableStateOf("") }
+    var nameError by remember { mutableStateOf<String?>(null) }
+    var mobileError by remember { mutableStateOf<String?>(null) }
+    var ageError by remember { mutableStateOf<String?>(null) }
 
     LazyColumn(modifier = Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item {
@@ -156,9 +160,27 @@ fun NewAppointmentScreen(onBooked: () -> Unit, viewModel: NewAppointmentViewMode
         item {
             SectionCard("Patient details") {
                 error?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
-                OutlinedTextField(patientName, { patientName = it }, label = { Text("Name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                OutlinedTextField(patientMobile, { patientMobile = it }, label = { Text("Mobile number") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                OutlinedTextField(patientAge, { patientAge = it.filter(Char::isDigit) }, label = { Text("Age") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(
+                    patientName, { patientName = it; nameError = null },
+                    label = { Text("Name") },
+                    isError = nameError != null,
+                    supportingText = { nameError?.let { Text(it) } },
+                    modifier = Modifier.fillMaxWidth(), singleLine = true,
+                )
+                OutlinedTextField(
+                    patientMobile, { patientMobile = it; mobileError = null },
+                    label = { Text("Mobile number") },
+                    isError = mobileError != null,
+                    supportingText = { mobileError?.let { Text(it) } },
+                    modifier = Modifier.fillMaxWidth(), singleLine = true,
+                )
+                OutlinedTextField(
+                    patientAge, { patientAge = it.filter(Char::isDigit); ageError = null },
+                    label = { Text("Age") },
+                    isError = ageError != null,
+                    supportingText = { ageError?.let { Text(it) } },
+                    modifier = Modifier.fillMaxWidth(), singleLine = true,
+                )
                 OutlinedTextField(patientGender, { patientGender = it }, label = { Text("Gender") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 OutlinedTextField(notes, { notes = it }, label = { Text("Notes") }, modifier = Modifier.fillMaxWidth())
 
@@ -167,11 +189,14 @@ fun NewAppointmentScreen(onBooked: () -> Unit, viewModel: NewAppointmentViewMode
                 val slot = selectedSlot
                 Button(
                     onClick = {
-                        if (doctor != null && date != null && slot != null && patientName.isNotBlank() && patientMobile.isNotBlank()) {
-                            viewModel.book(doctor.id, date, slot, patientName, patientMobile, patientAge.toIntOrNull(), patientGender.ifBlank { null }, notes.ifBlank { null })
+                        nameError = Validators.required(patientName, "Name")
+                        mobileError = Validators.phone(patientMobile)
+                        ageError = Validators.ageRange(patientAge)
+                        if (doctor != null && date != null && slot != null && nameError == null && mobileError == null && ageError == null) {
+                            viewModel.book(doctor.id, date, slot, patientName, patientMobile.trim(), patientAge.toIntOrNull(), patientGender.ifBlank { null }, notes.ifBlank { null })
                         }
                     },
-                    enabled = doctor != null && date != null && slot != null && patientName.isNotBlank() && patientMobile.isNotBlank(),
+                    enabled = doctor != null && date != null && slot != null,
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text("Book appointment") }
             }

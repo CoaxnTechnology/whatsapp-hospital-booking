@@ -1,16 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
-import { z } from "zod";
 import { requireMobileHospitalAdmin } from "@/lib/auth/mobile";
 import { errorResponse } from "@/app/api/mobile/_lib/respond";
 import { connectWhatsappAccount, disconnectWhatsappAccount } from "@/lib/services/whatsapp-account.service";
-
-const connectWhatsappSchema = z.object({
-  wabaId: z.string().min(1, "WhatsApp Business Account ID is required"),
-  phoneNumberId: z.string().min(1, "Phone Number ID is required"),
-  businessId: z.string().min(1, "Business ID is required"),
-  phoneNumber: z.string().min(1, "Phone number is required"),
-  accessToken: z.string().min(1, "Access token is required"),
-});
+import { connectWhatsappSchema } from "@/lib/validation/whatsapp.schema";
 
 /** Strips the encrypted Meta access token before a WhatsappAccount row reaches a JSON response. */
 function sanitizeAccount<T extends { encryptedAccessToken?: unknown }>(account: T): Omit<T, "encryptedAccessToken"> {

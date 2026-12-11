@@ -54,6 +54,7 @@ import com.coaxn.hospitallogin.ui.common.FullScreenError
 import com.coaxn.hospitallogin.ui.common.FullScreenLoading
 import com.coaxn.hospitallogin.ui.common.StatusChip
 import com.coaxn.hospitallogin.ui.common.UiState
+import com.coaxn.hospitallogin.ui.common.Validators
 import com.coaxn.hospitallogin.ui.theme.BrandBlue
 import java.text.SimpleDateFormat
 import java.util.Locale
@@ -136,6 +137,9 @@ private fun SettingsContent(
     var email by remember(hospital.id) { mutableStateOf(hospital.email ?: "") }
     var phone by remember(hospital.id) { mutableStateOf(hospital.phone ?: "") }
     var timezone by remember(hospital.id) { mutableStateOf(hospital.timezone) }
+    var nameError by remember(hospital.id) { mutableStateOf<String?>(null) }
+    var emailError by remember(hospital.id) { mutableStateOf<String?>(null) }
+    var phoneError by remember(hospital.id) { mutableStateOf<String?>(null) }
 
     val connected = hospital.whatsappAccount?.status == "CONNECTED"
 
@@ -191,18 +195,47 @@ private fun SettingsContent(
 
         item {
             SectionCard("Hospital Profile") {
-                OutlinedTextField(name, { name = it }, label = { Text("Name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(
+                    name,
+                    { name = it; nameError = null },
+                    label = { Text("Name") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    isError = nameError != null,
+                    supportingText = { nameError?.let { Text(it) } },
+                )
                 OutlinedTextField(address, { address = it }, label = { Text("Address") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 OutlinedTextField(contactPerson, { contactPerson = it }, label = { Text("Contact person") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                OutlinedTextField(email, { email = it }, label = { Text("Email") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                OutlinedTextField(phone, { phone = it }, label = { Text("Phone") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                OutlinedTextField(
+                    email,
+                    { email = it; emailError = null },
+                    label = { Text("Email") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    isError = emailError != null,
+                    supportingText = { emailError?.let { Text(it) } },
+                )
+                OutlinedTextField(
+                    phone,
+                    { phone = it; phoneError = null },
+                    label = { Text("Phone") },
+                    modifier = Modifier.fillMaxWidth(),
+                    singleLine = true,
+                    isError = phoneError != null,
+                    supportingText = { phoneError?.let { Text(it) } },
+                )
                 OutlinedTextField(timezone, { timezone = it }, label = { Text("Timezone") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
                 Button(
                     onClick = {
-                        viewModel.updateProfile(
-                            name, address.ifBlank { null }, contactPerson.ifBlank { null },
-                            email.ifBlank { null }, phone.ifBlank { null }, timezone,
-                        )
+                        nameError = Validators.required(name, "Name")
+                        emailError = Validators.email(email, required = false)
+                        phoneError = Validators.phone(phone, "Phone", required = false)
+                        if (nameError == null && emailError == null && phoneError == null) {
+                            viewModel.updateProfile(
+                                name, address.ifBlank { null }, contactPerson.ifBlank { null },
+                                email.ifBlank { null }, phone.ifBlank { null }, timezone,
+                            )
+                        }
                     },
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text("Save Profile") }
