@@ -42,17 +42,19 @@ export default async function HospitalDetailPage({ params }: { params: Promise<{
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <HospitalLogo logoUrl={hospital.logoUrl} size={44} />
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight">{hospital.name}</h1>
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex min-w-0 items-center gap-3">
+          <HospitalLogo logoUrl={hospital.logoUrl} size={44} className="shrink-0" />
+          <div className="min-w-0">
+            <h1 className="text-2xl font-semibold tracking-tight break-words">{hospital.name}</h1>
             <ToneBadge tone={statusTone[hospital.status]} className="mt-1.5">
               {hospital.status}
             </ToneBadge>
           </div>
         </div>
-        <HospitalStatusActions hospitalId={hospital.id} currentStatus={hospital.status} />
+        <div className="shrink-0 self-start sm:self-auto">
+          <HospitalStatusActions hospitalId={hospital.id} currentStatus={hospital.status} />
+        </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[1fr_320px]">
@@ -74,18 +76,18 @@ export default async function HospitalDetailPage({ params }: { params: Promise<{
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4 text-sm">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                 <span className="text-muted-foreground">Status</span>
                 <ToneBadge tone={statusTone[hospital.status] ?? "slate"}>{hospital.status}</ToneBadge>
               </div>
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                 <span className="text-muted-foreground">Subscription</span>
                 <ToneBadge tone={subscriptionTone[effectiveSubscriptionStatus] ?? "slate"}>
                   {effectiveSubscriptionStatus}{effectiveSubscriptionStatus === "EXPIRED" && hospital.subscriptionStatus !== "EXPIRED" ? " · DATE PASSED" : ""}
                 </ToneBadge>
               </div>
               {hospital.subscriptionStatus === "TRIAL" && hospital.trialEndsAt && (
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                   <span className="flex items-center gap-2 text-muted-foreground">
                     <Clock3 className="size-4" />
                     Trial ends
@@ -97,7 +99,7 @@ export default async function HospitalDetailPage({ params }: { params: Promise<{
                 </div>
               )}
               {hospital.subscriptionStatus !== "TRIAL" && hospital.subscriptionEndsAt && (
-                <div className="flex items-center justify-between">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                   <span className="flex items-center gap-2 text-muted-foreground">
                     <Clock3 className="size-4" />
                     {effectiveSubscriptionStatus === "ACTIVE" ? "Renews/expires" : "Period ended"}
@@ -108,7 +110,7 @@ export default async function HospitalDetailPage({ params }: { params: Promise<{
                   </span>
                 </div>
               )}
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                 <span className="text-muted-foreground">Service access</span>
                 <ToneBadge tone={accessOperational ? "green" : "rose"}>{accessOperational ? "AVAILABLE" : "BLOCKED"}</ToneBadge>
               </div>
@@ -119,7 +121,7 @@ export default async function HospitalDetailPage({ params }: { params: Promise<{
                     : "Subscription is expired or suspended. Record a payment to renew service."}
                 </p>
               )}
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                 <span className="flex items-center gap-2 text-muted-foreground">
                   <CalendarDays className="size-4" />
                   Created
@@ -142,7 +144,7 @@ export default async function HospitalDetailPage({ params }: { params: Promise<{
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3 text-sm">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
                 <span className="text-muted-foreground">Status</span>
                 <ToneBadge tone={connected ? "green" : "slate"}>
                   {hospital.whatsappAccount?.status ?? "NOT_CONNECTED"}
