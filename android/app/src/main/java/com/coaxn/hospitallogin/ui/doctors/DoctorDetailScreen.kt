@@ -1,22 +1,28 @@
 package com.coaxn.hospitallogin.ui.doctors
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CalendarMonth
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.EventBusy
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -33,14 +39,19 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.coaxn.hospitallogin.network.DoctorDto
 import com.coaxn.hospitallogin.network.UnavailableDateDto
 import com.coaxn.hospitallogin.ui.common.FullScreenError
 import com.coaxn.hospitallogin.ui.common.FullScreenLoading
+import com.coaxn.hospitallogin.ui.common.StatusChip
 import com.coaxn.hospitallogin.ui.common.UiState
+import com.coaxn.hospitallogin.ui.settings.SectionCard
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -117,37 +128,41 @@ private fun DoctorDetailContent(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        item { Text("Details", style = MaterialTheme.typography.titleMedium) }
-        item { OutlinedTextField(name, { name = it }, label = { Text("Name") }, modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = isAdmin) }
-        item { OutlinedTextField(specialization, { specialization = it }, label = { Text("Specialization") }, modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = isAdmin) }
-        item { OutlinedTextField(qualification, { qualification = it }, label = { Text("Qualification") }, modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = isAdmin) }
-        item { OutlinedTextField(duration, { duration = it.filter(Char::isDigit) }, label = { Text("Consultation duration (min)") }, modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = isAdmin) }
-        item { OutlinedTextField(fee, { fee = it }, label = { Text("Fee") }, modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = isAdmin) }
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(doctor.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                StatusChip(doctor.status)
+            }
+        }
 
-        if (isAdmin) {
-            item {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
-                        onClick = {
-                            viewModel.updateInfo(doctorId, name, specialization, qualification.ifBlank { null }, duration.toIntOrNull() ?: doctor.consultationDuration, fee.toDoubleOrNull())
-                        },
-                    ) { Text("Save details") }
-                    OutlinedButton(
-                        onClick = { viewModel.setStatus(doctorId, if (doctor.status == "ACTIVE") "INACTIVE" else "ACTIVE") },
-                    ) { Text(if (doctor.status == "ACTIVE") "Deactivate" else "Activate") }
+        item {
+            SectionCard("Details") {
+                actionError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                OutlinedTextField(name, { name = it }, label = { Text("Name") }, modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = isAdmin)
+                OutlinedTextField(specialization, { specialization = it }, label = { Text("Specialization") }, modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = isAdmin)
+                OutlinedTextField(qualification, { qualification = it }, label = { Text("Qualification") }, modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = isAdmin)
+                OutlinedTextField(duration, { duration = it.filter(Char::isDigit) }, label = { Text("Consultation duration (min)") }, modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = isAdmin)
+                OutlinedTextField(fee, { fee = it }, label = { Text("Fee") }, modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = isAdmin)
+
+                if (isAdmin) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = {
+                                viewModel.updateInfo(doctorId, name, specialization, qualification.ifBlank { null }, duration.toIntOrNull() ?: doctor.consultationDuration, fee.toDoubleOrNull())
+                            },
+                        ) { Text("Save details") }
+                        OutlinedButton(
+                            onClick = { viewModel.setStatus(doctorId, if (doctor.status == "ACTIVE") "INACTIVE" else "ACTIVE") },
+                        ) { Text(if (doctor.status == "ACTIVE") "Deactivate" else "Activate") }
+                    }
                 }
             }
         }
 
-        if (actionError != null) {
-            item { Text(actionError, color = MaterialTheme.colorScheme.error) }
-        }
-
         item {
-            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-            Text("Weekly schedule", style = MaterialTheme.typography.titleMedium)
+            Text("Weekly schedule", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         }
 
         items(rows.value) { row ->
@@ -169,8 +184,7 @@ private fun DoctorDetailContent(
         }
 
         item {
-            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-            Text("Unavailable dates", style = MaterialTheme.typography.titleMedium)
+            Text("Unavailable dates", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
         }
 
         val unavailableDates = doctor.unavailableDates.orEmpty()
@@ -182,31 +196,32 @@ private fun DoctorDetailContent(
 
         if (isAdmin) {
             item {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-                    OutlinedButton(onClick = { showDatePicker = true }, modifier = Modifier.fillMaxWidth(0.5f)) {
-                        Icon(Icons.Filled.CalendarMonth, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
-                        Text(newUnavailableDate.ifBlank { "Pick date" })
-                    }
-                    OutlinedTextField(
-                        newUnavailableReason,
-                        { newUnavailableReason = it },
-                        label = { Text("Reason") },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true,
-                    )
-                }
-            }
-            item {
-                Button(
-                    onClick = {
-                        if (newUnavailableDate.isNotBlank()) {
-                            viewModel.addUnavailableDate(doctorId, newUnavailableDate, newUnavailableReason.ifBlank { null })
-                            newUnavailableDate = ""
-                            newUnavailableReason = ""
+                SectionCard("Add unavailable date") {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        OutlinedButton(onClick = { showDatePicker = true }, modifier = Modifier.fillMaxWidth(0.5f)) {
+                            Icon(Icons.Filled.CalendarMonth, contentDescription = null, modifier = Modifier.padding(end = 8.dp))
+                            Text(newUnavailableDate.ifBlank { "Pick date" })
                         }
-                    },
-                    enabled = newUnavailableDate.isNotBlank(),
-                ) { Text("Add unavailable date") }
+                        OutlinedTextField(
+                            newUnavailableReason,
+                            { newUnavailableReason = it },
+                            label = { Text("Reason") },
+                            modifier = Modifier.fillMaxWidth(),
+                            singleLine = true,
+                        )
+                    }
+                    Button(
+                        onClick = {
+                            if (newUnavailableDate.isNotBlank()) {
+                                viewModel.addUnavailableDate(doctorId, newUnavailableDate, newUnavailableReason.ifBlank { null })
+                                newUnavailableDate = ""
+                                newUnavailableReason = ""
+                            }
+                        },
+                        enabled = newUnavailableDate.isNotBlank(),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text("Add unavailable date") }
+                }
             }
         }
     }
@@ -238,11 +253,15 @@ private fun DoctorDetailContent(
 
 @Composable
 private fun ScheduleRowEditor(row: ScheduleRow, enabled: Boolean, onChange: (ScheduleRow) -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth()) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+    ) {
         androidx.compose.foundation.layout.Column(Modifier.padding(12.dp)) {
-            Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Switch(checked = row.enabled, onCheckedChange = { onChange(row.copy(enabled = it)) }, enabled = enabled)
-                Text(WEEKDAY_LABELS[row.weekday], modifier = Modifier.padding(start = 8.dp))
+                Text(WEEKDAY_LABELS[row.weekday], fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(start = 8.dp))
             }
             if (row.enabled) {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -260,10 +279,24 @@ private fun ScheduleRowEditor(row: ScheduleRow, enabled: Boolean, onChange: (Sch
 
 @Composable
 private fun UnavailableDateRow(entry: UnavailableDateDto, isAdmin: Boolean, onRemove: () -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            androidx.compose.foundation.layout.Column(Modifier.fillMaxWidth(0.85f)) {
-                Text(entry.unavailableDate, style = MaterialTheme.typography.titleSmall)
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+    ) {
+        Row(
+            Modifier.padding(14.dp).fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                modifier = Modifier.size(40.dp).clip(CircleShape).background(MaterialTheme.colorScheme.errorContainer),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Filled.EventBusy, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer, modifier = Modifier.size(18.dp))
+            }
+            androidx.compose.foundation.layout.Column(Modifier.weight(1f)) {
+                Text(entry.unavailableDate, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                 entry.reason?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             }
             if (isAdmin) {

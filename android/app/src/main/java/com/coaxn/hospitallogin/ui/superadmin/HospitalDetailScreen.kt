@@ -8,9 +8,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -22,14 +23,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.coaxn.hospitallogin.network.HospitalDetailResponse
 import com.coaxn.hospitallogin.network.HospitalLifecycleEventDto
 import com.coaxn.hospitallogin.ui.common.FullScreenError
 import com.coaxn.hospitallogin.ui.common.FullScreenLoading
+import com.coaxn.hospitallogin.ui.common.StatusChip
 import com.coaxn.hospitallogin.ui.common.UiState
+import com.coaxn.hospitallogin.ui.settings.SectionCard
 
 @Composable
 fun HospitalDetailScreen(hospitalId: String, viewModel: HospitalDetailViewModel = viewModel()) {
@@ -58,41 +63,42 @@ private fun HospitalDetailContent(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize().padding(16.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        item { Text(hospital.name, style = MaterialTheme.typography.titleLarge) }
         item {
-            Text(
-                "${hospital.status} · ${hospital.subscriptionStatus}",
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        item { Text("Doctors: ${hospital.count?.doctors ?: 0} · Appointments: ${hospital.count?.appointments ?: 0}") }
-
-        if (actionError != null) {
-            item { Text(actionError, color = MaterialTheme.colorScheme.error) }
-        }
-
-        item { HorizontalDivider() }
-
-        item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Change Status", style = MaterialTheme.typography.titleMedium)
-                OutlinedTextField(reason, { reason = it }, label = { Text("Reason") }, modifier = Modifier.fillMaxWidth())
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = { viewModel.setStatus(hospitalId, "ACTIVE", reason) }) { Text("Activate") }
-                    OutlinedButton(onClick = { viewModel.setStatus(hospitalId, "SUSPENDED", reason) }) { Text("Suspend") }
-                    OutlinedButton(onClick = { viewModel.setStatus(hospitalId, "DEACTIVATED", reason) }) { Text("Deactivate") }
+            Column {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(hospital.name, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                    StatusChip(hospital.status)
                 }
+                Text(
+                    "${hospital.subscriptionStatus} · ${hospital.count?.doctors ?: 0} doctors · ${hospital.count?.appointments ?: 0} appointments",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
 
-        item { HorizontalDivider() }
+        item {
+            actionError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+        }
 
         item {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Record Payment", style = MaterialTheme.typography.titleMedium)
+            SectionCard("Change status") {
+                OutlinedTextField(reason, { reason = it }, label = { Text("Reason") }, modifier = Modifier.fillMaxWidth())
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Button(onClick = { viewModel.setStatus(hospitalId, "ACTIVE", reason) }, modifier = Modifier.weight(1f)) { Text("Activate") }
+                    OutlinedButton(onClick = { viewModel.setStatus(hospitalId, "SUSPENDED", reason) }, modifier = Modifier.weight(1f)) { Text("Suspend") }
+                }
+                OutlinedButton(
+                    onClick = { viewModel.setStatus(hospitalId, "DEACTIVATED", reason) },
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("Deactivate") }
+            }
+        }
+
+        item {
+            SectionCard("Record payment") {
                 OutlinedTextField(paymentNotes, { paymentNotes = it }, label = { Text("Notes") }, modifier = Modifier.fillMaxWidth())
                 Button(onClick = { viewModel.recordPayment(hospitalId, paymentNotes) }, modifier = Modifier.fillMaxWidth()) {
                     Text("Record Payment")
@@ -100,9 +106,7 @@ private fun HospitalDetailContent(
             }
         }
 
-        item { HorizontalDivider() }
-
-        item { Text("History", style = MaterialTheme.typography.titleMedium) }
+        item { Text("History", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold) }
 
         items(data.events) { event -> EventRow(event) }
     }
@@ -110,9 +114,13 @@ private fun HospitalDetailContent(
 
 @Composable
 private fun EventRow(event: HospitalLifecycleEventDto) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(12.dp)) {
-            Text(event.type, style = MaterialTheme.typography.titleSmall)
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+    ) {
+        Column(Modifier.padding(14.dp)) {
+            Text(event.type.replace("_", " "), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             event.reason?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             Text(
                 event.changedAt ?: event.createdAt ?: "",

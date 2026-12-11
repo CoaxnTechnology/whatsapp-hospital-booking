@@ -2,14 +2,16 @@ package com.coaxn.hospitallogin.ui.patients
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -20,13 +22,18 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.coaxn.hospitallogin.network.AppointmentDto
+import com.coaxn.hospitallogin.ui.common.EmptyState
 import com.coaxn.hospitallogin.ui.common.FullScreenError
 import com.coaxn.hospitallogin.ui.common.FullScreenLoading
+import com.coaxn.hospitallogin.ui.common.StatusChip
 import com.coaxn.hospitallogin.ui.common.UiState
+import com.coaxn.hospitallogin.ui.settings.SectionCard
 
 @Composable
 fun PatientDetailScreen(patientId: String, viewModel: PatientDetailViewModel = viewModel()) {
@@ -46,38 +53,40 @@ fun PatientDetailScreen(patientId: String, viewModel: PatientDetailViewModel = v
 
             LazyColumn(
                 modifier = Modifier.fillMaxSize().padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 item {
-                    OutlinedTextField(name, { name = it }, label = { Text("Name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                }
-                item {
-                    OutlinedTextField(mobile, { mobile = it }, label = { Text("Mobile number") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                }
-                item {
-                    OutlinedTextField(age, { age = it.filter(Char::isDigit) }, label = { Text("Age") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                }
-                item {
-                    OutlinedTextField(gender, { gender = it }, label = { Text("Gender") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
-                }
-                if (saveError != null) {
-                    item { Text(saveError ?: "", color = MaterialTheme.colorScheme.error) }
-                }
-                item {
-                    Button(
-                        onClick = { viewModel.save(patientId, name, mobile, age.toIntOrNull(), gender.ifBlank { null }) },
-                        modifier = Modifier.fillMaxWidth(),
-                    ) { Text("Save changes") }
+                    Column {
+                        Text("Patient details", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+                        Text(
+                            "Edit this patient's profile information.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
 
                 item {
-                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
-                    Text("Appointment history", style = MaterialTheme.typography.titleMedium)
+                    SectionCard("Profile") {
+                        saveError?.let { Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall) }
+                        OutlinedTextField(name, { name = it }, label = { Text("Name") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                        OutlinedTextField(mobile, { mobile = it }, label = { Text("Mobile number") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                        OutlinedTextField(age, { age = it.filter(Char::isDigit) }, label = { Text("Age") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                        OutlinedTextField(gender, { gender = it }, label = { Text("Gender") }, modifier = Modifier.fillMaxWidth(), singleLine = true)
+                        Button(
+                            onClick = { viewModel.save(patientId, name, mobile, age.toIntOrNull(), gender.ifBlank { null }) },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text("Save changes") }
+                    }
+                }
+
+                item {
+                    Text("Appointment history", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 }
 
                 val appointments = s.data.appointments.orEmpty()
                 if (appointments.isEmpty()) {
-                    item { Text("No appointments yet.", color = MaterialTheme.colorScheme.onSurfaceVariant) }
+                    item { EmptyState("No appointments yet.") }
                 } else {
                     items(appointments) { appt -> AppointmentHistoryRow(appt) }
                 }
@@ -88,17 +97,29 @@ fun PatientDetailScreen(patientId: String, viewModel: PatientDetailViewModel = v
 
 @Composable
 private fun AppointmentHistoryRow(appointment: AppointmentDto) {
-    Card(modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(16.dp)) {
-            Text(
-                "${appointment.date.take(10)} · ${appointment.startTime}",
-                style = MaterialTheme.typography.titleSmall,
-            )
-            Text(
-                "${appointment.doctor?.name ?: ""} · ${appointment.status}",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(16.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+    ) {
+        Row(
+            Modifier.padding(14.dp).fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column {
+                Text(
+                    "${appointment.date.take(10)} · ${appointment.startTime}",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.SemiBold,
+                )
+                Text(
+                    appointment.doctor?.name ?: "",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            StatusChip(appointment.status)
         }
     }
 }
